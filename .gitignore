@@ -1,0 +1,6 @@
+*
+!.gitignore
+!index.html
+!app.js
+!server.mjs
+!README.md
