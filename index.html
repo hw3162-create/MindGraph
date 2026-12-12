@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>MindGraph · 心理图谱</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        14px/1.65 "Microsoft YaHei",
+        sans-serif;
+      color: #252941;
+      background: #fafbff;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #e0e3ed;
+      border-radius: 10px;
+      background: white;
+      padding: 8px 13px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover,
+    .active {
+      color: #614ad0;
+      background: #efecff;
+    }
+    header,
+    nav,
+    .row,
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      height: 76px;
+      padding: 0 3%;
+      border-bottom: 1px solid #e6e8ef;
+      background: white;
+      justify-content: space-between;
+    }
+    strong {
+      font: 700 23px Georgia;
+      letter-spacing: -1px;
+    }
+    nav button,
+    .flat {
+      border: 0;
+      background: none;
+    }
+    .primary {
+      background: #6450cf;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+    }
+    .primary:hover {
+      background: #503ead;
+      color: white;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 345px;
+      height: calc(100dvh - 76px);
+    }
+    section {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(#dce0ef 1px, transparent 1px) 0 0/22px 22px,
+        radial-gradient(ellipse, #eeebff99, transparent 65%);
+    }
+    aside {
+      background: white;
+      border-left: 1px solid #e6e8ef;
+      padding: 25px;
+      overflow: auto;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0 0 10px;
+    }
+    h1 {
+      font-size: 24px;
+    }
+    h3 {
+      font-size: 15px;
+      margin-top: 24px;
+    }
+    small,
+    .muted {
+      font-size: 12px;
+      color: #717891;
+    }
+    .bar {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .top {
+      position: absolute;
+      left: 3%;
+      right: 3%;
+      top: 24px;
+      pointer-events: none;
+    }
+    .top input {
+      width: 160px;
+      pointer-events: auto;
+    }
+    .bottom {
+      position: absolute;
+      bottom: 20px;
+      left: 3%;
+      right: 3%;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    g[role] {
+      cursor: pointer;
+    }
+    g[role]:hover circle {
+      stroke-width: 3;
+    }
+    .key {
+      display: inline-block;
+      background: var(--c);
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .box,
+    .tag {
+      background: #f5f5fb;
+      padding: 14px;
+      border-radius: 12px;
+      margin: 9px 0;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    .tag {
+      font-size: 12px;
+      padding: 4px 9px;
+      color: #6550c9;
+      background: #efebff;
+    }
+    .line {
+      border-bottom: 1px solid #eceef4;
+      padding: 9px 0;
+    }
+    .line button {
+      padding: 4px 7px;
+      font-size: 12px;
+    }
+    dialog {
+      border: 0;
+      border-radius: 20px;
+      width: min(540px, 95%);
+      color: inherit;
+      padding: 24px;
+      max-height: 86dvh;
+    }
+    dialog::backdrop {
+      background: #20213d55;
+      backdrop-filter: blur(4px);
+    }
+    textarea {
+      width: 100%;
+      resize: vertical;
+      margin: 12px 0;
+    }
+    input {
+      max-width: 100%;
+    }
+    form > * {
+      margin-top: 10px;
+    }
+    #legend {
+      background: #ffffffdd;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    #legend button {
+      padding: 2px 6px;
+      font-size: 12px;
+    }
+    #zoom {
+      background: white;
+      border: 1px solid #e2e3ed;
+      border-radius: 10px;
+      gap: 0;
+    }
+    #zoom button {
+      padding: 6px 10px;
+    }
+    label {
+      display: block;
+    }
+    svg text {
+      user-select: none;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    @media (max-width: 850px) {
+      main {
+        display: block;
+        height: auto;
+      }
+      section {
+        height: 65dvh;
+        min-height: 460px;
+      }
+      header {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 10px;
+      }
+      nav {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 0;
+      }
+      nav button {
+        padding: 6px 9px;
+      }
+      strong {
+        font-size: 19px;
+      }
+      .bottom {
+        bottom: 6px;
+      }
+      .top {
+        top: 10px;
+      }
+      .top input {
+        width: 115px;
+      }
+      #zoom {
+        margin-left: auto;
+      }
+      aside {
+        padding: 18px;
+      }
+      .primary {
+        padding: 8px 11px;
+      }
+    }
+  </style>
+  <header>
+    <div class="row">
+      <svg width="35" height="36" viewBox="0 0 36 36" fill="#6853d4">
+        <path
+          d="M7 25L12 6 29 15 22 30Z M7 25L29 15"
+          fill="none"
+          stroke="#6853d4"
+          stroke-width="2"
+        />
+        <circle cx="7" cy="25" r="6" />
+        <circle cx="12" cy="6" r="5" />
+        <circle cx="29" cy="15" r="6" />
+        <circle cx="22" cy="30" r="4" /></svg
+      ><strong>MindGraph</strong>
+    </div>
+    <nav>
+      <button class="active" onclick="reset()">心理图谱</button
+      ><button onclick="historyView()">时间轴</button
+      ><button onclick="patterns()">模式洞察</button
+      ><button onclick="ask()">历史问答</button>
+    </nav>
+    <div class="row">
+      <button onclick="settings()" id="mode"></button
+      ><button class="primary" onclick="compose()">＋ 写日记</button>
+    </div>
+  </header>
+  <main>
+    <section>
+      <svg id="map" aria-label="可拖动的心理关系图"></svg>
+      <div class="top bar">
+        <div>
+          <h1>我的心理图谱</h1>
+          <small id="stats"></small>
+        </div>
+        <input placeholder="⌕  搜索节点" id="search" oninput="draw()" />
+      </div>
+      <div class="bottom bar">
+        <div id="legend"></div>
+        <div class="row" id="zoom">
+          <button class="flat" onclick="scale(.8)">−</button
+          ><button class="flat" id="pct" onclick="reset()"></button
+          ><button class="flat" onclick="scale(1.25)">＋</button>
+        </div>
+      </div>
+    </section>
+    <aside></aside>
+  </main>
+  <dialog>
+    <div class="bar">
+      <h2 id="title"></h2>
+      <button class="flat" onclick="dlg.close()">✕</button>
+    </div>
+    <div id="body"></div>
+  </dialog>
+  <script src="app.js"></script>
+</html>
