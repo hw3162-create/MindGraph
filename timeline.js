@@ -112,6 +112,18 @@ const Timeline = (() => {
           const e = es.get(key);
           e.count++;
           e.refs.push(row);
+          for (const rel of row.relations || []) {
+            if (!rel.confirmed) continue;
+            const labels = [rel.from, rel.to].map(
+              (id) => row.entities.find((x) => x.id === id)?.label,
+            );
+            if (labels.every((l) => pair.includes(l)) && !edit) {
+              e.ok = true;
+              e.kind = rel.kind;
+              e.direction = labels;
+              e.note = rel.quote;
+            }
+          }
         }
     }
     return {

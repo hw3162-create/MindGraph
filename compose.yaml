@@ -1,0 +1,7 @@
+services:
+  mindgraph:
+    build: .
+    ports:
+      - "127.0.0.1:5187:5187"
+    read_only: true
+    cap_drop: [ALL]

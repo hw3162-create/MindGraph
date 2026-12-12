@@ -1,0 +1,230 @@
+[hidden] {
+  display: none !important;
+}
+.entry {
+  border-bottom: 1px solid var(--stroke);
+  padding: 20px 0;
+}
+.prose,
+.metric span,
+#basis,
+.talk,
+.threads {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.prose {
+  line-height: 1.92;
+  margin: 12px 0;
+}
+.headline {
+  font-size: 19px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.actions button,
+.threads button {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+#editor input[name="labels"],
+#find {
+  flex: 1;
+  width: 100%;
+}
+#editor details,
+#review label {
+  background: var(--base);
+  padding: 12px;
+  border-radius: 10px;
+}
+#editor textarea,
+.talk textarea {
+  line-height: 1.9;
+  padding: 14px;
+  width: 100%;
+}
+.checkins,
+.calendar,
+.heat {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0;
+}
+.checkins input {
+  width: 100%;
+}
+.calendar,
+.heat {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.calendar button,
+.heat button {
+  font-size: 12px;
+  padding: 5px 0;
+}
+.heat {
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 4px;
+}
+.heat button {
+  background: color-mix(in srgb, var(--accent) var(--alpha), var(--paper));
+  border: none;
+}
+.heat button:hover {
+  outline: 2px solid var(--accent);
+  color: var(--ink);
+}
+.metric {
+  display: grid;
+  grid-template-columns: minmax(110px, 32%) 1fr 34px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 5px;
+  border: 0;
+  font-size: 13px;
+}
+.metric i {
+  display: block;
+  height: 9px;
+  background: var(--accent);
+  border-radius: 3px;
+}
+#drawer {
+  scroll-margin: 10px;
+}
+dialog.page.wide {
+  right: 0;
+  padding-inline: 26px;
+}
+.companion {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 155px minmax(0, 1fr) 260px;
+}
+.threads button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 7px;
+  overflow-wrap: anywhere;
+}
+#turns {
+  max-height: 42dvh;
+  overflow: auto;
+}
+#turns .box {
+  margin-left: 18%;
+  background: var(--soft);
+}
+#basis {
+  border-left: 1px solid var(--stroke);
+  padding-left: 16px;
+}
+#basis details {
+  margin: 12px 0;
+}
+#basis .box {
+  max-height: 200px;
+  overflow: auto;
+}
+.covered body {
+  visibility: hidden;
+}
+.mask :is(.box, .prose, #map text, aside, #turns, #entries, .threads, #basis) {
+  filter: blur(7px);
+}
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+}
+#score {
+  font-variant-numeric: tabular-nums;
+}
+dialog p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1010px) {
+  .companion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .threads {
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+  }
+  .threads button {
+    min-width: 110px;
+    width: auto;
+  }
+  .heat {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  #basis {
+    padding: 0;
+    border: 0;
+  }
+  dialog.page.wide {
+    padding: 20px;
+  }
+}
+@media (max-width: 550px) {
+  .checkins {
+    grid-template-columns: 1fr;
+  }
+  .calendar {
+    gap: 2px;
+  }
+  .calendar button {
+    flex-direction: column;
+  }
+  .bottom {
+    margin-bottom: 4px;
+  }
+  .actions button {
+    padding: 5px 7px;
+  }
+  #legend {
+    justify-content: center;
+  }
+}
+body[data-page]:not([data-page=""]) nav button.active {
+  background: transparent;
+  color: var(--muted);
+}
+body[data-page="日记"] nav button[title="日记"],
+body[data-page="模式洞察"] nav button[title="模式洞察"],
+body[data-page="重点记忆"] nav button[title="重点记忆"],
+body[data-page="AI 助手"] nav button[title="AI 助手"],
+body[data-page="总览"] nav button[title="总览"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+#entries .actions button:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+#entries .actions button:last-child:hover {
+  color: #b64256;
+}
+#entries details summary {
+  font-size: 13px;
+  color: var(--muted);
+}
+#entries details[open] {
+  padding: 10px;
+  background: var(--base);
+  border-radius: 10px;
+}
+#dashboard .metric {
+  font-variant-numeric: tabular-nums;
+}
+#dash .heat button {
+  font-weight: 600;
+}

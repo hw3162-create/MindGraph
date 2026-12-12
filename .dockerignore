@@ -1,0 +1,9 @@
+**
+!*.js
+!server.mjs
+!*.css
+!index.html
+!assets/
+assets/*
+!assets/logo.svg
+*.test.js

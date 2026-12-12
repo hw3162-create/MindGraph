@@ -1,0 +1,20 @@
+# Privacy and data flow
+
+MindGraph starts with AI off. No analytics, advertising, remote fonts or telemetry are built in. The demo spaces contain fictional text. Personal entries belong in **我的空间**. A temporary space uses page memory and disappears on refresh. This does not suppress browser downloads, screenshots, the clipboard or logs kept by an enabled provider.
+
+| Action | Data sent | Destination |
+| --- | --- | --- |
+| Offline notes, calendar, graph, search | No model request | Browser storage or the temporary page |
+| Enable model analysis | Availability request | Local Node server and Ollama for local mode |
+| Review a new entry with analysis on | Entry text including optional check-in text | Selected model via the Node server |
+| Ask with recall on | Question, up to 180 node names for matching, up to four excerpts, path evidence, relevant notes and up to two prior turns | Selected model via the Node server |
+| Enable local vectors separately | Question and first 480 characters from up to 60 eligible entries | Local Ollama embedding endpoint |
+| Weekly or comparison reflection | Counts and node names | Selected model |
+
+A configured compatible provider can be remote. Selecting it requires explicit approval in settings. Operators choose the HTTPS endpoint, model and key through environment variables on the server. Provider retention policies apply. No remote model is necessary for offline use.
+
+**禁止检索** excludes a journal entry from subsequent model recall and removes dependent notes and conversations. Disabling long-term memory prevents retrieval and model-generated statistical summaries. It does not prevent sending a newly typed question or explicitly requesting extraction. Switch AI off to prevent model requests. Changing spaces resets model consent.
+
+Drafts, labels, stars, reviewed relations, notes and explicitly saved conversations remain in the selected space. A saved conversation can repeat private material. Generated text and notes can be inaccurate. Export files may include drafts. The optional mask is a screen aid, not encryption. See [storage](docs/DATA_STORAGE.md) and [recovery](docs/BACKUP_AND_RECOVERY.md).
+
+The app offers reflection, not diagnosis or emergency response. Its brief crisis prompt uses keyword matching and can miss situations. Seek real-world assistance when necessary.

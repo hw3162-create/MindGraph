@@ -1,67 +1,59 @@
-<p align="center"><img src="assets/logo.svg" width="78" alt="MindGraph logo"></p>
+<p align="center"><img src="assets/logo.svg" width="74" alt="MindGraph"></p>
 <h1 align="center">MindGraph</h1>
-<p align="center">A local-first journal graph for tracing patterns back to your own words.</p>
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#quick-start">Quick start</a> · <a href="#how-recall-works">How recall works</a></p>
+<p align="center">A local-first journal that connects a thought to the days you wrote about it.</p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#quick-start">Quick start</a> · <a href="PRIVACY.md">Privacy</a> · <a href="LICENSE">GPL-3.0-only</a></p>
 
-When you remember feeling uneasy before a presentation, which other entries might help you understand that moment? MindGraph connects the people, events, feelings and actions you record. You can inspect each connection, change its meaning or hide it.
+Explore a fictional 90-day journal, select a node and trace its connections back to individual entries. Compare two periods or follow a topic as you drag the timeline. The interface and built-in vocabulary are in Simplified Chinese.
 
-![90-day fictional journal playback](assets/timeline.gif)
-
-The interface and built-in vocabulary are in Simplified Chinese. New installations open a 90-day fictional journal. The original eight-entry demo is available from the space menu. Your personal journal lives in a separate browser storage key.
+![Timeline playback with fictional entries](assets/timeline.gif)
 
 ## Quick start
 
-With Node.js 22+ and Git installed, run these commands. The app has no runtime npm dependencies.
+Use Node.js 22 or newer. No runtime package installation or model download is required.
 
 ```sh
 git clone https://github.com/hw3162-create/MindGraph.git
 cd MindGraph
-node server.mjs
+npm start
 ```
 
-Open [127.0.0.1:5187](http://127.0.0.1:5187/). For a quick offline preview you can also open `index.html` directly. Stick to one origin for your journal because file and HTTP storage are separate.
+Open [127.0.0.1:5187](http://127.0.0.1:5187/). Use this exact address and the same browser profile to return to your journal. With Docker Compose, run `docker compose up --build` instead. The supplied container targets offline use. The host's Ollama service is not automatically accessible inside it.
 
-### Try the sample graph
+**Upgrading?** Export your original space first. Read [backup and recovery](docs/BACKUP_AND_RECOVERY.md) before using a new version with personal data.
 
-1. Select **焦虑** (anxiety), then open **查看全部相关日记** to read the original entries. Dashed edges indicate shared entries. Confirming an association makes its line solid. Proximity and shared entries do not imply causation.
-2. Drag a node to see the network settle. **分类聚类** groups nodes by emotion, event, thought, need and behavior. The moon toggles dark mode.
-3. Open **日记** (journal) and mark a relevant entry with **重点记忆**. It gets a ranking boost in future searches.
-4. Open **AI 助手** (recall) and try `我什么时候会焦虑？`. Expand a result to see the original text and any graph path that led to it.
-5. Choose **写日记** to type or import UTF-8 TXT or Markdown. Review the proposed labels before saving. Saving always goes to your personal space. Each entry is limited to 6,000 characters and 12 labels. Separate entries with a line containing `---`.
+## Explore the workspace
 
-## Explore time and structure
+| Area | What to try |
+| --- | --- |
+| Journal · 日记 | Switch to 我的空间. Write with headings, bold text or lists. Add an optional check-in, review evidence and edit labels. Find notes by keyword, calendar or favorite. |
+| Graph · 心理图谱 | Drag to pin, right-click to release, Shift-drag to select, double-click to explore neighbors. Dashed lines mean co-occurrence. A solid line indicates review. |
+| Timeline · 时间演化 | Choose snapshot or cumulative playback. Compare two periods and open the source records behind each count. |
+| Insights · 模式洞察 | Explore recorded emotions, needs and behavior alongside the number of days covered. Open a bar or calendar cell for evidence. |
+| Memory · 重点记忆 | Star sources, adjust ranking, add grounded notes or merge aliases reversibly. Exclude individual records from future recall. |
+| Assistant · AI 助手 | Ask “什么时候提到散步？” and inspect the retrieval path. Choose one of five modes. Save a conversation or a reflection only when you want it retained. |
 
-Select the clock view (时间), then press Space or the play button. Use the date button to set the range. Cumulative mode includes entries from the start through the cursor. Snapshot mode uses the current day, a trailing week or the calendar month to date. The bars count tag occurrences. Comparing intervals shows counts and shares of entries, with expandable evidence. Graph edges use current visibility and confirmation settings. Confirmation history starts with this update.
+![Journal calendar using sample data](assets/journal.png)
+![Interactive counts and source drilldown](assets/insights.png)
+![Offline recall with supporting passages](assets/assistant.png)
 
-Shift-drag to select nodes. Drag a node to pin it, right-click to release, or double-click for one- and two-hop focus. The top-right controls export SVG and PNG. Exports may contain personal labels. Recall uses the active period.
+## Local intelligence
 
-[Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TEST_REPORT.md) · [Roadmap](docs/ROADMAP.md)
+![Offline architecture](assets/architecture.svg)
 
-## How recall works
+Browser JavaScript and SVG handle storage, graph physics, temporal analysis and offline search. The Node server serves an allowlist of files and forwards optional inference requests. Recall combines text overlap, labels, synonyms, two-hop graph expansion, time filters and star weights. Up to four passages are returned. Citation numbers are checked for range. Their presence cannot establish that the model interpreted a passage correctly.
 
-![Architecture of the offline graph, browser persistence and optional on-device model](assets/architecture.svg)
-
-- **Memory.** The browser keeps original entries, reviewed labels, stars and relationship edits. On load it rebuilds the graph from this record. Repeated labels merge by exact name. A star boosts a relevant entry by 32% and never retrieves unrelated text on its own.
-- **Retrieval.** Offline mode uses a small Chinese synonym dictionary, label matching and two-character text overlap. Optional Qwen maps a question to up to three of the 180 most frequent node names. Unknown names are discarded.
-- **Graph expansion.** Search follows visible edges up to two hops. Confirmation strengthens a path. A related entry can occupy one of four result slots to show a connection across entries. Removing an edge excludes that route, while independent text matches and alternate routes can still surface the entry.
-- **Generation.** In AI mode the local model receives up to four excerpts of 650 characters each, paths and confirmed notes. The app checks citation numbers and keeps the source text available. Valid numbering does not guarantee an accurate answer. Offline mode shows the evidence directly.
-
-### Optional local AI
-
-Install Ollama and use a machine capable of running the 9B model. Downloading the model requires network access and several GB of disk space.
-
-```sh
-ollama pull qwen3.5:9b
-```
-
-Start Ollama if it is not already listening at `127.0.0.1:11434`. Run MindGraph through Node, open the space menu at the top right and check **使用本机 Ollama**. Reloading the page turns AI off. The local server supports label extraction, semantic matching and graph-grounded answers. No vector database is required.
+1. For local inference, run Ollama on `127.0.0.1:11434` with `ollama pull qwen3.5:9b`. Optional vectors use `ollama pull nomic-embed-text`. Downloads require network access.
+2. Open settings and authorize model analysis. Vector retrieval has a separate opt-in. If unavailable, lexical and graph recall remain usable.
+3. For an optional OpenAI-compatible endpoint, the server operator sets `MINDGRAPH_CHAT_URL` to a full HTTPS chat-completions URL, `MINDGRAPH_MODEL` and optionally `MINDGRAPH_API_KEY` before launch. Select the compatible service and approve the data transfer in the UI. Never place credentials in a browser file or commit them.
 
 ## Privacy and limits
 
-- Browser localStorage is **unencrypted** and quota-limited. Clearing site data removes the journal. The JSON export includes private text and currently has no built-in restore command. Keep exports out of Git.
-- The Node server listens on loopback and forwards AI requests to local Ollama. Enabling AI shares new entry text, questions, node names and retrieved evidence with that service. Use a trusted device and model setup.
-- The force layout is designed for personal collections. Large graphs may slow down. Keyword matches can miss context or negation, and AI suggestions can be wrong. Review them. This is a reflection tool with no diagnostic function.
+Data stays in browser storage by default. Personal-space encryption and encrypted backup are opt-in. The temporary space is memory-only. Explicit exports and model calls can leave that space. Read [data flows](PRIVACY.md) and [security notes](SECURITY.md). Keep backups private.
+
+Counts describe writing patterns. They do not measure mental health or prove causation. This is a reflection aid, not a diagnostic or emergency service.
 
 ## Development
 
-Run `node --test` to check retrieval. The layout lives in `graph.js`, ranking in `memory.js`, journal workflows in `app.js` and the optional model adapter in `server.mjs`. Use fictional examples for bug reports and screenshots.
+Run `npm test`, `npm run lint` and `npm run evaluate`. See [architecture](docs/ARCHITECTURE.md), [synthetic evaluation](docs/EVALUATION.md), [test report](docs/TEST_REPORT.md), [roadmap](ROADMAP.md), [contributing](CONTRIBUTING.md), and [draft release notes](docs/RELEASE-v1.0.0.md).
+
+Licensed under [GNU GPL version 3 only](LICENSE).

@@ -294,7 +294,7 @@ async function generateReflection() {
           `<button class="flat" onclick="const el=$('#diff details:nth-of-type(${r.id})');el.open=true;el.scrollIntoView()">[${r.id}] ${esc(r.text)}</button>`,
       )
       .join("") + "<p>记录比例不代表心理状态变化。</p>";
-  if (ai) {
+  if (ai && !data.noMemory && ![...A, ...B].some((r) => r.excluded)) {
     const p = out.querySelector("p");
     p.textContent = "本机模型正在整理统计…";
     try {
@@ -326,13 +326,6 @@ function overview() {
       )}<h3>最近记录</h3>${refs(shown.slice(0, 3)) || "当前时段没有日记。"}`,
   );
 }
-function memories() {
-  modal(
-    "重点记忆",
-    refs(data.rows.filter((r) => r.pinned)) ||
-      "在日记中点击「重点记忆」收藏原文。",
-  );
-}
 function toolsPanel() {
   modal(
     "视图与导出",
@@ -357,6 +350,10 @@ function trend(n) {
 function inspectModel() {
   const node = $("#modelState span");
   node.textContent = ai ? "检查本机模型…" : "离线模式";
+  if (ai && provider === "compatible") {
+    node.textContent = "自配服务";
+    return;
+  }
   if (ai)
     fetch("/status")
       .then((r) => r.json())
@@ -366,48 +363,6 @@ function inspectModel() {
       .catch(() => {
         if (ai) node.textContent = "服务不可用";
       });
-}
-function setSpace(value) {
-  safeRead(
-    value === "mine" ? "mgMine" : value === "demo" ? "mgDemo" : "mgSeries",
-  );
-  localStorage.mgMode = value;
-  demo = value !== "mine";
-  ai = false;
-  inspectModel();
-  load();
-  dlg.close();
-}
-function safeRead(key) {
-  const raw = localStorage.getItem(key);
-  if (raw === null) return null;
-  try {
-    const d = JSON.parse(raw);
-    if (
-      !Array.isArray(d.rows) ||
-      !d.edits ||
-      !d.rows.every(
-        (r) =>
-          typeof r.text === "string" &&
-          /^\d{4}-\d\d-\d\d$/.test(r.date) &&
-          Number.isFinite(day(r.date)) &&
-          Array.isArray(r.tags) &&
-          r.tags.every(
-            (t) =>
-              typeof t[0] === "string" && Number.isInteger(t[1]) && types[t[1]],
-          ),
-      )
-    )
-      throw Error();
-    return d;
-  } catch {
-    modal(
-      "读取失败",
-      '存储格式异常。原始数据未修改，请先备份。<button id="rescue">下载原始数据</button>',
-    );
-    $("#rescue").onclick = () => download(new Blob([raw]), "backup.json");
-    throw Error("Invalid journal data");
-  }
 }
 function download(blob, name) {
   const url = URL.createObjectURL(blob),

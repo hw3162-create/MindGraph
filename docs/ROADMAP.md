@@ -1,18 +1,17 @@
-# 开发路线
+# Implementation status
 
-## 已实现
+| Phase | Current implementation | Next check |
+| --- | --- | --- |
+| 0 | Architecture review and regression tests | Continue separating browser state |
+| 1 | Responsive three-column workspace | Keyboard and screen-reader audit |
+| 2 | Force graph, clustering, focus and export | Large-graph rendering beyond 500 nodes |
+| 3 | Journal, drafts, review, import and calendar | Multiple named drafts |
+| 4 | Temporal graph and comparisons | Longer playback profiles |
+| 5 | Evidence spans, typed relations and reversible aliases | Independent semantic evaluation |
+| 6 | Two-hop retrieval, notes, optional vectors, exclusions | Real embedding model comparison |
+| 7 | Trends, coverage, weekly summaries and source drilldown | Longer-period aggregation |
+| 8 | Five chat modes, streaming and explicit history | Broader safety and usability review |
+| 9 | Lock, temporary space, encrypted recovery | External audit and storage stress tests |
+| 10 | GPL license, guides, CI configuration, Docker and release draft | Verify runners and container, then request release approval |
 
-- Phase 0 · 代码审查、存储防覆盖、数据校验与回归测试。
-- Phase 1 · 三栏工作区、紧凑导航、深浅主题、键盘操作、模型状态。
-- Phase 2 · 关系、分类、聚焦、时间视图，节点固定、多选与图片导出。
-- Phase 4 · 回放、快照、区间统计、编号证据和可选本机观察。
-
-## 接下来
-
-1. 优先做好备份回导、冲突合并和故障演练，再增加个人数据量。
-2. Phase 3 · 日记草稿、编辑、搜索及同步清理派生数据。
-3. 大图实验 · 在 500 节点以上比较 Canvas 及 SVG，保留可访问节点列表和矢量导出。
-4. Phase 5–8 · 语义评测、记忆控制、洞察与自我探索。
-5. Phase 9–10 · 补齐隐私保障、跨平台验证与发布准备。
-
-所有演示均用虚构记录。公开发布单独确认。
+[Architecture](ARCHITECTURE.md) · [Technical debt](TECHNICAL_DEBT.md) · [Evaluation](EVALUATION.md)

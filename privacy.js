@@ -1,0 +1,325 @@
+let session = null,
+  pending = Promise.resolve(),
+  writing = 0,
+  lockTimer,
+  temporary = false,
+  locked = false;
+const jsonFile = (obj, name) =>
+  download(
+    new Blob([JSON.stringify(obj)], { type: "application/json" }),
+    name + ".json",
+  );
+function commitData() {
+  if (locked) return false;
+  if (temporary) return true;
+  const raw = JSON.stringify(data);
+  if (localStorage.getItem(storageKey) !== saved) {
+    alert("另一个窗口修改了记录。请先导出当前内容，再刷新核对。");
+    return false;
+  }
+  if (!session) {
+    try {
+      localStorage.setItem(storageKey, raw);
+      saved = raw;
+      return true;
+    } catch {
+      alert("容量不足，尚未保存。请导出当前内容。");
+      return false;
+    }
+  }
+  const key = session,
+    space = storageKey;
+  writing++;
+  pending = pending
+    .then(async () => {
+      const blob = await Vault.seal(raw, key);
+      if (localStorage.getItem(space) !== saved) throw Error("冲突");
+      const text = JSON.stringify(blob);
+      localStorage.setItem(space, text);
+      saved = text;
+    })
+    .catch(() => {
+      alert("加密保存失败。请立即导出备份，刷新前的修改可能丢失。");
+    })
+    .finally(() => writing--);
+  return true;
+}
+function save() {
+  if (!commitData()) return false;
+  build();
+  return true;
+}
+window.addEventListener("beforeunload", (e) => {
+  if (writing) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+dlg.addEventListener("cancel", (e) => {
+  if (!data) e.preventDefault();
+});
+function lock() {
+  document.documentElement.classList.add("covered");
+  locked = true;
+  abortChat();
+  pending.then(() => location.reload());
+}
+function activity() {
+  clearTimeout(lockTimer);
+  if (session) lockTimer = setTimeout(lock, 300000);
+}
+for (const event of ["pointerdown", "keydown", "wheel", "input"])
+  window.addEventListener(event, activity);
+function startSpace(
+  value = localStorage.mgMode || (localStorage.mgDemo ? "demo" : "series"),
+) {
+  if (writing) {
+    toast("正在加密，请稍后重试");
+    return;
+  }
+  if (
+    temporary &&
+    value !== "temporary" &&
+    !confirm("离开会丢弃临时空间的全部内容。继续？")
+  )
+    return;
+  abortChat();
+  comparison = null;
+  stop();
+  const target =
+    value === "mine"
+      ? "mgMine"
+      : value === "demo"
+        ? "mgDemo"
+        : value === "temporary"
+          ? null
+          : "mgSeries";
+  const raw = target && localStorage.getItem(target);
+  const finish = (incoming, key = null) => {
+    const next = Engine.migrate(
+      incoming || {
+        rows:
+          value === "demo"
+            ? structuredClone(samples)
+            : value === "series"
+              ? Timeline.series()
+              : [],
+        edits: {},
+      },
+    );
+    session = key;
+    activity();
+    temporary = !target;
+    demo = value === "demo" || value === "series";
+    storageKey = target;
+    saved = raw;
+    data = next;
+    ai = false;
+    useVectors = false;
+    provider = "ollama";
+    inspectModel();
+    if (!temporary) localStorage.mgMode = value;
+    $("#map").innerHTML = "";
+    sel = "";
+    points = [];
+    springs = [];
+    initPeriod();
+    reset();
+    build();
+    dlg.close();
+    $("#body").replaceChildren();
+    document.documentElement.classList.remove("covered");
+  };
+  try {
+    const incoming = raw ? JSON.parse(raw) : null;
+    if (incoming?.encrypted) {
+      modal(
+        "解锁个人空间",
+        '<form><input type="password" autocomplete="current-password" placeholder="本地口令" required><button class="primary">解锁</button></form><p role="status"></p><button onclick="startSpace(\'series\')">返回示例</button> <button id="sealed">下载密文</button>',
+      );
+      $("#sealed").onclick = () => jsonFile(incoming, "mindgraph-locked");
+      const f = $("form");
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const key = await Vault.derive(f.elements[0].value, incoming.salt);
+          const plain = await Vault.open(incoming, key);
+          if (dlg.open && f.isConnected) finish(JSON.parse(plain), key);
+        } catch {
+          if (f.isConnected)
+            $("#body p").textContent = "口令错误或文件损坏。未修改数据。";
+        }
+      };
+      return;
+    }
+    finish(incoming);
+  } catch {
+    modal(
+      "无法读取",
+      '已保留原数据。请先下载备份。<button id="rawCopy">下载原始文件</button> <button onclick="startSpace(\'demo\')">经典示例</button>',
+    );
+    $("#rawCopy").onclick = () => download(new Blob([raw]), "original.json");
+  }
+}
+function settings() {
+  modal(
+    "空间与隐私",
+    `<p>当前 · ${temporary ? "临时空间，不保存，关闭或刷新即丢弃" : demo ? "虚构示例" : "我的日记"}${session ? " · 已加密，闲置 5 分钟自动锁定" : " · " + (temporary ? "仅在内存" : "浏览器明文存储")}</p>
+ <div class="row">${["series", "demo", "mine", "temporary"].map((s, i) => `<button onclick="startSpace('${s}')">${["90 天示例", "经典示例", "我的空间", "无痕空间"][i]}</button>`).join("")}</div>
+ <h3>模型权限 · 仅本次会话</h3>
+ <p class="muted">默认离线。开启后可发送新日记、问题、节点名、命中摘录及统计。关闭记忆会停用日记检索。无痕模式也可手动调用模型。</p>
+ <label><input id="aiSwitch" type="checkbox" ${ai ? "checked" : ""}> 允许模型分析</label>
+ <select id="endpoint"><option value="ollama">本机 Ollama</option><option value="compatible">自配 OpenAI 兼容服务</option></select>
+ <label><input type="checkbox" id="vector" ${useVectors ? "checked" : ""}> 允许本机嵌入模型读取可检索原文（每次最多 60 篇）</label>
+ <label><input type="checkbox" ${data.noMemory ? "checked" : ""} onchange="data.noMemory=this.checked;save()"> 关闭长期记忆与统计摘要调用</label>
+ <label><input type="checkbox" ${document.body.classList.contains("mask") ? "checked" : ""} onchange="document.body.classList.toggle('mask',this.checked)"> 遮罩图谱和正文（仅视觉）</label>
+ <h3>备份与恢复</h3>
+ <button onclick="exportSpace()">导出 JSON</button> <button onclick="passwordPanel('export')">加密备份</button> <button onclick="restorePanel()">导入并预览</button>
+ ${storageKey === "mgMine" ? (session ? '<button onclick="lock()">立即锁定</button>' : "<button onclick=\"passwordPanel('store')\">启用加密和应用锁</button>") : ""}
+ <p class="muted">备份包含日记、草稿、记忆与已保存的对话。请在私人设备妥善保管。</p>
+ <button onclick="Object.values(data.edits).forEach(v=>v.hidden=false);save();dlg.close()">恢复隐藏关联</button> <button onclick="eraseSpace()">清空当前空间</button>`,
+  );
+  $("#endpoint").value = provider;
+  const consent = () => {
+    abortChat();
+    provider = $("#endpoint").value;
+    ai = $("#aiSwitch").checked;
+    if (
+      ai &&
+      provider === "compatible" &&
+      !confirm(
+        "自配服务可能位于云端。确认允许将请求内容发送到服务器配置的兼容端点？",
+      )
+    )
+      ai = $("#aiSwitch").checked = false;
+    useVectors = ai && $("#vector").checked;
+    inspectModel();
+  };
+  for (const id of ["#endpoint", "#aiSwitch", "#vector"])
+    $(id).onchange = consent;
+}
+function exportSpace() {
+  if (confirm("此文件为明文，确认下载到本机？"))
+    jsonFile(data, "mindgraph-private");
+}
+function passwordPanel(action) {
+  modal(
+    "设置口令",
+    '<p>请使用至少 10 个字符的独立长口令，遗忘后无法恢复。启用加密会将本空间当前数据改写为密文，请先留存备份。</p><form><input type="password" required minlength="10" autocomplete="new-password" placeholder="新口令"><input type="password" required minlength="10" autocomplete="new-password" placeholder="重复口令"><button class="primary">确认</button><p role="status"></p></form>',
+  );
+  const f = $("form");
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const [a, b, btn, status] = f.elements;
+    const hint = f.querySelector("p");
+    if (a.value !== b.value) {
+      hint.textContent = "两次输入不一致";
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const key = await Vault.derive(a.value),
+        text = JSON.stringify(data),
+        blob = await Vault.seal(text, key);
+      if ((await Vault.open(blob, key)) !== text || !f.isConnected || !dlg.open)
+        throw Error();
+      if (action === "export") jsonFile(blob, "mindgraph-encrypted");
+      else {
+        if (
+          storageKey !== "mgMine" ||
+          saved !== localStorage.getItem(storageKey)
+        )
+          throw Error();
+        const out = JSON.stringify(blob);
+        localStorage.setItem(storageKey, out);
+        saved = out;
+        session = key;
+        activity();
+      }
+      dlg.close();
+      $("#body").replaceChildren();
+      toast(action === "export" ? "已导出密文" : "应用锁已启用");
+    } catch {
+      hint.textContent = "加密失败或空间已变化，未替换原数据";
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+function restorePanel() {
+  modal(
+    "恢复备份",
+    '<form><input type="file" accept=".json" required><input type="password" autocomplete="off" placeholder="密文口令（明文留空）"><button>检查文件</button></form><div id="preview"></div>',
+  );
+  const f = $("form"),
+    box = $("#preview");
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const file = f.elements[0].files[0];
+      if (file.size > 16000000) throw Error();
+      let obj = JSON.parse(await file.text());
+      if (obj.encrypted)
+        obj = JSON.parse(
+          await Vault.open(
+            obj,
+            await Vault.derive(f.elements[1].value, obj.salt),
+          ),
+        );
+      const next = Engine.migrate(obj);
+      box.innerHTML = `<p>${next.rows.length} 篇日记 · ${next.chats.length} 个对话 · ${next.memories.length} 条记忆</p><p>替换${temporary ? "临时空间" : demo ? "示例空间" : "我的空间"}。${session ? "保持加密。" : temporary ? "刷新后丢弃。" : "恢复后为明文。"}将先下载当前空间的回滚文件。</p><button>备份并替换</button>`;
+      box.querySelector("button").onclick = async () => {
+        if (!confirm("确认只替换当前空间？")) return;
+        await pending;
+        if (!box.isConnected || !dlg.open) return;
+        try {
+          const before = JSON.stringify(data);
+          const backup = session ? await Vault.seal(before, session) : data;
+          const replacement = session
+            ? JSON.stringify(await Vault.seal(JSON.stringify(next), session))
+            : JSON.stringify(next);
+          if (
+            !box.isConnected ||
+            !dlg.open ||
+            locked ||
+            (!temporary && saved !== localStorage.getItem(storageKey))
+          )
+            throw Error();
+          jsonFile(backup, "mindgraph-rollback");
+          if (!temporary) {
+            localStorage.setItem(storageKey, replacement);
+            saved = replacement;
+          }
+          data = next;
+          points = [];
+          springs = [];
+          sel = "";
+          comparison = null;
+          initPeriod();
+          reset();
+          build();
+          dlg.close();
+          toast("恢复完成");
+        } catch {
+          box.textContent = "恢复失败，请检查容量和文件。";
+        }
+      };
+    } catch {
+      box.textContent = "文件格式、版本或口令不正确，未修改日记。";
+    }
+  };
+}
+function eraseSpace() {
+  if (
+    prompt("清空当前空间的日记、记忆和已保存对话。请输入「清空」确认") !==
+    "清空"
+  )
+    return;
+  data = Engine.migrate({ rows: [], edits: {} });
+  initPeriod();
+  comparison = null;
+  if (save()) {
+    dlg.close();
+    $("#body").replaceChildren();
+  }
+}

@@ -9,7 +9,20 @@ const Memory = (() => {
     ["开会", "会议", "例会"],
     ["失眠", "睡不着", "难以入睡"],
   ];
-  function retrieve(question, rows, edges, suggestions = []) {
+  function retrieve(
+    question,
+    rows,
+    edges,
+    suggestions = [],
+    weights = new Map(),
+    priority = 1.32,
+  ) {
+    const denied = new Set(
+      rows.filter((r) => r.excluded).flatMap((r) => r.tags.map((t) => t[0])),
+    );
+    if (denied.size)
+      edges = edges.filter((e) => !e.pair.some((l) => denied.has(l)));
+    rows = rows.filter((r) => !r.excluded);
     const labels = new Set(rows.flatMap((r) => r.tags.map(([l]) => l)));
     const paths = new Map();
     const add = (label, score, path, links = []) => {
@@ -64,14 +77,17 @@ const Memory = (() => {
           .sort((a, b) => b.score - a.score);
         const literal = tokens.filter((t) => row.text.includes(t)).length;
         const p = hits[0];
+        const vector = weights.get(row.id) || 0;
         const score =
+          vector * 7 +
           (p?.score || 0) +
           Math.min(3, literal) +
           hits.slice(1).reduce((n, x) => n + x.score * 0.08, 0);
         return {
           row,
           id,
-          score: score * (row.pinned ? 1.32 : 1),
+          vector,
+          score: score * (row.pinned ? priority : 1),
           path: p?.path || [],
           links: p?.links || [],
         };
@@ -79,6 +95,15 @@ const Memory = (() => {
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score);
     // Reserve a slot for a related entry outside the direct matches.
+    if (/上一次|最近一次/.test(question)) {
+      const direct = ranked.filter(
+        (h) => h.path.length === 1 && question.includes(h.path[0]),
+      );
+      if (direct.length)
+        return direct
+          .sort((a, b) => b.row.date.localeCompare(a.row.date))
+          .slice(0, 1);
+    }
     const result = ranked.slice(0, 4);
     const bridge = ranked.find((x) => x.path.length > 1);
     if (bridge && !result.includes(bridge)) result[3] = bridge;

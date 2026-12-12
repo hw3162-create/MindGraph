@@ -1,0 +1,16 @@
+{
+  "name": "mindgraph-local",
+  "version": "1.0.0-rc.1",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "lint": "node scripts/check.cjs",
+    "format": "npx --yes prettier@3.5.3 --write \"*.js\" \"*.mjs\" \"scripts/*.cjs\" \"*.css\" index.html",
+    "evaluate": "node scripts/evaluate.cjs"
+  }
+}

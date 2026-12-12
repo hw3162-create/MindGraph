@@ -106,6 +106,9 @@ function tick() {
     [0.31, -0.23],
     [-0.31, 0.23],
     [0.31, 0.23],
+    [0, -0.32],
+    [0, 0.32],
+    [0.38, 0],
   ];
   for (const p of points) {
     const [x, y] = clustered ? anchors[p.type] : [0, 0];
@@ -261,7 +264,7 @@ function draw() {
   $("#legend").innerHTML = types
     .map(
       (t, i) =>
-        `<button class="flat ${filter === i ? "active" : ""}" onclick="filter=filter===${i}?-1:${i};draw()"><i class="key" style="--c:${colors[i]}"></i>${t}</button>`,
+        `<button ${nodes.some((n) => n.type === i) ? "" : "hidden"} class="flat ${filter === i ? "active" : ""}" onclick="filter=filter===${i}?-1:${i};draw()"><i class="key" style="--c:${colors[i]}"></i>${t}</button>`,
     )
     .join("");
 }
@@ -371,27 +374,14 @@ new ResizeObserver(() => settleGraph()).observe(svg);
 let lastClick = -1000,
   previous;
 function remember() {
-  if (localStorage.getItem(storageKey) !== saved) {
-    toast("数据已变化，请刷新后重试");
-    load();
-    return;
-  }
-  const previousPositions = data.positions;
-  data.positions = { ...previousPositions };
+  data.positions = { ...data.positions };
   for (const p of points)
     data.positions[JSON.stringify(p.label)] = {
       x: p.x,
       y: p.y,
       fixed: p.fixed,
     };
-  try {
-    const raw = JSON.stringify(data);
-    localStorage.setItem(storageKey, raw);
-    saved = raw;
-  } catch {
-    data.positions = previousPositions;
-    toast("位置保存失败");
-  }
+  commitData();
 }
 function clearPins() {
   data.positions = {};
@@ -591,4 +581,4 @@ function largeTick(width, height) {
 }
 document.documentElement.dataset.theme = localStorage.mgTheme || "light";
 paintTheme();
-load();
+startSpace();
