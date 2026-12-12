@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="485" viewBox="0 0 960 485" font-family="Segoe UI,Arial,sans-serif">
+<title>MindGraph architecture</title><desc>Journals and reviewed graph data stay in the browser. Graph retrieval finds source records. Optional Ollama runs on the same device.</desc>
+<rect width="960" height="485" rx="24" fill="#111626"/>
+<text x="36" y="57" font-weight="bold" fill="white" font-size="23">MindGraph  /  On-device architecture</text>
+<text x="922" y="55" text-anchor="end" fill="#a2b1d3" font-size="15">Solid · offline     /     Dashed · optional AI</text>
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path fill="#a5b4f3" d="M0 0L6 3 0 6Z"/></marker></defs>
+<g fill="none" stroke="#a5b4f3" stroke-width="2" marker-end="url(#a)"><path d="M300 170h44"/><path d="M612 170h44"/><path d="M792 240v58"/><path d="M168 240v58"/><path d="M480 240v27H220v31"/><path d="M480 302V240" stroke-dasharray="5 4"/><path d="M740 240v35H555v23" stroke-dasharray="5 4"/><path d="M612 370h44" stroke-dasharray="5 4"/></g>
+<g transform="translate(36 100)"><rect width="264" height="140" rx="16" fill="#222b43" stroke="#3c4966"/>
+<text x="22" y="40" font-weight="bold" font-size="20" fill="#c4b9ff">Journal</text>
+<g fill="#e0e5f8" font-size="16"><text x="22" y="79">Type or import TXT / MD</text><text x="22" y="108">Review extracted labels</text></g></g>
+<g transform="translate(348 100)"><rect width="264" height="140" rx="16" fill="#222b43" stroke="#3c4966"/>
+<text x="22" y="40" font-weight="bold" font-size="20" fill="#c4b9ff">Personal graph</text>
+<g fill="#e0e5f8" font-size="16"><text x="22" y="79">Merge repeated labels</text><text x="22" y="108">Review or hide links</text></g></g>
+<g transform="translate(660 100)"><rect width="264" height="140" rx="16" fill="#222b43" stroke="#3c4966"/>
+<text x="22" y="40" font-weight="bold" font-size="20" fill="#c4b9ff">Recall</text>
+<g fill="#e0e5f8" font-size="16"><text x="22" y="79">Rank up to four entries</text><text x="22" y="108">Follow up to two hops</text></g></g>
+<g transform="translate(36 302)"><rect width="264" height="140" rx="16" fill="#222b43" stroke="#3c4966"/>
+<text x="22" y="40" font-weight="bold" font-size="20" fill="#c4b9ff">Browser storage</text>
+<g fill="#e0e5f8" font-size="16"><text x="22" y="79">Journal, stars, edits</text><text x="22" y="108">Separate demo &amp; personal</text></g></g>
+<g transform="translate(348 302)"><rect width="264" height="140" rx="16" fill="#183436" stroke="#69cabf"/>
+<text x="22" y="40" font-weight="bold" font-size="20" fill="#8ce9cb">Local model</text>
+<g fill="#e0e5f8" font-size="16"><text x="22" y="79">Extract, match, answer</text><text x="22" y="108">Ollama · Qwen 3.5</text></g></g>
+<g transform="translate(660 302)"><rect width="264" height="140" rx="16" fill="#222b43" stroke="#3c4966"/>
+<text x="22" y="40" font-weight="bold" font-size="20" fill="#c4b9ff">Evidence</text>
+<g fill="#e0e5f8" font-size="16"><text x="22" y="79">Read the original text</text><text x="22" y="108">Check paths &amp; citations</text></g></g></svg>

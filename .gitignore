@@ -2,5 +2,14 @@
 !.gitignore
 !index.html
 !app.js
+!graph.js
+!memory.js
+!memory.test.js
+!theme.css
 !server.mjs
 !README.md
+!README.zh-CN.md
+!assets/
+!assets/logo.svg
+!assets/demo.gif
+!assets/architecture.svg

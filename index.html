@@ -265,20 +265,15 @@
       }
     }
   </style>
+  <link rel="icon" href="assets/logo.svg" /><link
+    rel="stylesheet"
+    href="theme.css"
+  />
   <header>
     <div class="row">
-      <svg width="35" height="36" viewBox="0 0 36 36" fill="#6853d4">
-        <path
-          d="M7 25L12 6 29 15 22 30Z M7 25L29 15"
-          fill="none"
-          stroke="#6853d4"
-          stroke-width="2"
-        />
-        <circle cx="7" cy="25" r="6" />
-        <circle cx="12" cy="6" r="5" />
-        <circle cx="29" cy="15" r="6" />
-        <circle cx="22" cy="30" r="4" /></svg
-      ><strong>MindGraph</strong>
+      <img width="38" height="38" alt="" src="assets/logo.svg" /><strong
+        >MindGraph</strong
+      >
     </div>
     <nav>
       <button class="active" onclick="reset()">心理图谱</button
@@ -287,7 +282,8 @@
       ><button onclick="ask()">历史问答</button>
     </nav>
     <div class="row">
-      <button onclick="settings()" id="mode"></button
+      <button id="theme" onclick="theme()"></button
+      ><button onclick="settings()" id="mode"></button
       ><button class="primary" onclick="compose()">＋ 写日记</button>
     </div>
   </header>
@@ -299,7 +295,11 @@
           <h1>我的心理图谱</h1>
           <small id="stats"></small>
         </div>
-        <input placeholder="⌕  搜索节点" id="search" oninput="draw()" />
+        <div class="row">
+          <button id="cluster" aria-pressed="false" onclick="regroup()">
+            分类聚类</button
+          ><input placeholder="⌕  搜索节点" id="search" oninput="draw()" />
+        </div>
       </div>
       <div class="bottom bar">
         <div id="legend"></div>
@@ -319,5 +319,7 @@
     </div>
     <div id="body"></div>
   </dialog>
+  <script src="memory.js"></script>
   <script src="app.js"></script>
+  <script src="graph.js"></script>
 </html>

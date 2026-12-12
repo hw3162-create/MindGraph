@@ -55,6 +55,8 @@ function load() {
     edits: {},
   };
   sel = "";
+  points = [];
+  springs = [];
   reset();
   build();
 }
@@ -99,85 +101,9 @@ function build() {
     " 条关联  ·  " +
     data.rows.length +
     " 篇日记";
-  draw();
+  layout();
   detail();
 }
-function draw() {
-  if (!nodes) return;
-  const w = svg.clientWidth,
-    h = svg.clientHeight;
-  const size = Math.min(w / 900, (h - 120) / 610) * zoom;
-  const positions = new Map();
-  let circles = "",
-    lines = "";
-  nodes.forEach(({ label, type, refs }, i) => {
-    let ring = 0,
-      k = i - 1;
-    while (k >= 6 * (ring + 1)) k -= 6 * ++ring;
-    const angle =
-      (2 * Math.PI * k) /
-        Math.min(6 * (ring + 1), nodes.length - 1 - 3 * ring * (ring + 1)) +
-      0.28 +
-      ring * 0.38;
-    const x = i ? Math.cos(angle) * (ring + 1) * 187 : 0,
-      y = i ? Math.sin(angle) * (ring + 1) * 124 : 0;
-    const r = i ? 36 + Math.min(14, refs.length * 4) : 62,
-      c = colors[type],
-      on = label === sel;
-    const visible =
-      (filter < 0 || filter === type) &&
-      label.includes($("#search").value.trim());
-    positions.set(label, { x, y, visible });
-    circles += `<g transform="translate(${x} ${y})" role="button" tabindex="0" opacity="${visible ? 1 : 0.1}" onclick="pick(${i})" onkeydown="if(event.key==='Enter')pick(${i})">
-  ${on ? `<circle r="${r + 13}" fill="${c}16" stroke="${c}" stroke-dasharray="3 5"/><circle r="${r + 6}" fill="white" stroke="${c}"/>` : ""}
-  <circle r="${r}" stroke="${c}" stroke-width="1.5" fill="${on ? c : "#fff"}"/><circle r="${r}" fill="${c}20"/>
-  <text text-anchor="middle" fill="${on ? "white" : "#262b47"}" y="5" font-weight="600" font-size="${Math.min(i ? 16 : 21, (1.8 * r) / label.length)}">${esc(label)}</text></g>`;
-  });
-  edges.forEach(({ pair, ok, count }) => {
-    const [a, b] = pair.map((l) => positions.get(l)),
-      focus = pair.includes(sel);
-    lines += `<path d="M${a.x} ${a.y} Q${(a.x + b.x) / 2 + 23} ${(a.y + b.y) / 2 - 20} ${b.x} ${b.y}" fill="none" stroke="${focus ? "#9884db" : "#bdc5db"}" opacity="${a.visible && b.visible ? 0.84 : 0.08}" stroke-width="${Math.min(4, count + 0.6)}" stroke-dasharray="${ok ? "none" : "6 5"}"/>`;
-  });
-  svg.innerHTML = `<g transform="translate(${w / 2 + dx} ${h / 2 + dy + 7}) scale(${size})">${lines + circles}</g>`;
-  $("#pct").textContent = Math.round(size * 100) + "%";
-  $("#legend").innerHTML = types
-    .map(
-      (t, i) =>
-        `<button class="flat ${filter === i ? "active" : ""}" onclick="filter=filter===${i}?-1:${i};draw()"><i class="key" style="--c:${colors[i]}"></i>${t}</button>`,
-    )
-    .join("");
-}
-function reset() {
-  dx = dy = 0;
-  zoom = 1;
-  filter = -1;
-  $("#search").value = "";
-  draw();
-}
-function scale(v) {
-  zoom = Math.max(0.2, Math.min(6, zoom * v));
-  draw();
-}
-let drag;
-svg.onpointerdown = (e) => {
-  if (!e.target.closest("[role]")) {
-    drag = [e.clientX - dx, e.clientY - dy];
-    svg.setPointerCapture(e.pointerId);
-  }
-};
-svg.onpointermove = (e) => {
-  if (drag) {
-    dx = e.clientX - drag[0];
-    dy = e.clientY - drag[1];
-    draw();
-  }
-};
-svg.onlostpointercapture = () => (drag = null);
-svg.onwheel = (e) => {
-  e.preventDefault();
-  scale(e.deltaY > 0 ? 0.9 : 1.1);
-};
-window.onresize = draw;
 function pick(i) {
   sel = nodes[i].label;
   draw();
@@ -204,6 +130,11 @@ function detail() {
   panel.innerHTML =
     `<div class="bar"><small>节点详情</small><span class="tag">${types[n.type]}</span></div><h1>${esc(sel)}</h1>
  <div class="muted">出现于 ${n.refs.length} 篇日记 · 最近 ${n.refs[0].date}</div>
+ <div class="trail">${n.refs
+   .slice()
+   .reverse()
+   .map((r) => `<i title="${r.date}" class="${r.pinned ? "star" : ""}"></i>`)
+   .join("")}<small>首次 ${n.refs.at(-1).date}</small></div>
  <h3>原文片段</h3>${refs(n.refs.slice(0, 1))}
  <button class="flat" onclick="historyView(true)">查看全部相关日记 ↗</button>
  <h3>相关节点 · ${links.length}</h3><small>虚线代表同篇共现，确认后变为实线。</small>` +
@@ -245,7 +176,7 @@ function settings() {
     `<p>当前为${demo ? "虚构示例" : "个人日记"}空间。两个空间独立保存。</p>
  <button onclick="switchSpace()">切换至${demo ? "我的空间" : "示例空间"}</button>
  <h3>分析方式</h3><label><input type="checkbox" ${ai ? "checked" : ""} onchange="ai=this.checked"> 使用本机 Ollama（本次会话）</label>
- <p class="muted">默认使用离线词表。启用后通过本机服务处理新日记和问答。仅供自我反思，关联不代表因果。</p>
+ <p class="muted">默认使用离线词表。启用后将新日记、问题、当前空间的节点名及最多四篇命中日记的摘录交给本机模型。仅供自我反思，关联不代表因果。</p>
  <h3>本地数据</h3><p>日记明文保存在此浏览器。清除网站数据会丢失记录。请在私人设备使用。</p>
  <button onclick="backup()">导出当前空间 JSON</button> <button onclick="Object.values(data.edits).forEach(v=>v.hidden=false);save();dlg.close()">恢复隐藏关联</button>`,
   );
@@ -263,6 +194,11 @@ function backup() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+function pin(i, related) {
+  data.rows[i].pinned = !data.rows[i].pinned;
+  save();
+  historyView(related);
+}
 function historyView(related = false) {
   modal(
     related ? sel + " · 相关日记" : "日记时间轴",
@@ -271,7 +207,7 @@ function historyView(related = false) {
         related && !r.tags.some((t) => t[0] === sel)
           ? ""
           : refs([r]) +
-            `<div class="bar"><small>${esc(r.tags.map((t) => t[0]).join(" · "))}</small><button onclick="removeRow(${i})">删除日记</button></div>`,
+            `<div class="bar"><button onclick="pin(${i},${related})">${r.pinned ? "★ 取消记忆" : "☆ 重点记忆"}</button><small>${esc(r.tags.map((t) => t[0]).join(" · "))}</small><button onclick="removeRow(${i})">删除日记</button></div>`,
       )
       .join("") || "还没有日记",
   );
@@ -417,40 +353,76 @@ function review(rows) {
 function ask() {
   modal(
     "历史问答",
-    `<p>${ai ? "本机 AI 将参考最多三篇匹配日记。" : "离线模式按关键词查找原文。可在空间设置启用本机 AI。"}</p><form class="row"><input required style="min-width:0;flex:1" placeholder="我什么时候会焦虑？"><button>提问</button></form><div id="answer"></div>`,
+    `<p>${ai ? "本机 Qwen · 语义匹配与图谱检索" : "离线检索 · 同义词与图谱路径"}</p>
+ <small>在时间轴标记「重点记忆」，相关日记会优先出现。最多沿两条关联查找，路径不代表因果。</small>
+ <form class="row"><input required maxlength="200" style="min-width:0;flex:1" placeholder="我什么时候感到不安？"><button class="primary">提问</button></form><div id="answer" aria-live="polite"></div>`,
   );
   $("form").onsubmit = async (e) => {
     e.preventDefault();
     const question = e.target.elements[0].value.trim(),
-      out = $("#answer");
-    const pairs = Array.from(question, (_, i) =>
-      question.slice(i, i + 2),
-    ).filter((s) => s.length === 2);
-    const rows = data.rows
-      .map((r) => ({
-        r,
-        score:
-          pairs.filter((p) => r.text.includes(p)).length +
-          5 * r.tags.filter((t) => question.includes(t[0])).length,
-      }))
-      .filter((x) => x.score)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3)
-      .map((x) => x.r);
-    if (!rows.length) {
-      out.textContent = "没有匹配的记录，请尝试具体节点名。";
-      return;
-    }
-    out.innerHTML = "<p>找到 " + rows.length + " 篇相关日记</p>" + refs(rows);
-    if (ai) {
-      const p = out.firstChild;
-      p.textContent = "正在整理原文…";
-      try {
-        p.textContent = (await model({ question, rows })).answer;
-      } catch {
-        p.textContent = "模型暂不可用，已列出原文。";
+      out = $("#answer"),
+      button = e.target.elements[1];
+    if (!question) return;
+    button.disabled = true;
+    const current = data;
+    let matches = [],
+      status = "离线检索";
+    try {
+      if (ai && nodes.length) {
+        out.textContent = "正在匹配本机模型中的相关节点…";
+        const labels = nodes.slice(0, 180).map((n) => n.label);
+        try {
+          matches = (await model({ question, labels })).matches.filter((x) =>
+            labels.includes(x),
+          );
+          status = "本机语义匹配";
+        } catch {
+          status = "语义匹配不可用，已用离线检索";
+        }
       }
+      if (!dlg.open || !out.isConnected || current !== data) return;
+      const hits = Memory.retrieve(question, current.rows, edges, matches);
+      if (!hits.length) {
+        out.textContent = status + " · 暂无匹配记录。请尝试具体节点名。";
+        return;
+      }
+      out.innerHTML =
+        `<h3>${status} · ${hits.length} 篇</h3><p></p>` +
+        hits
+          .map(
+            ({ row, path, links }, i) =>
+              `<details class="line" ${!i ? "open" : ""}><summary>[${i + 1}] ${row.pinned ? "★ " : ""}${row.date} · ${esc(path.join(" → ") || "原文匹配")}</summary>${links.map((l) => `<small>${esc(l.pair.join(" × "))} · ${l.confirmed ? esc(l.note || "已确认") : "同篇共现"}</small><br>`).join("")}${refs([row])}</details>`,
+          )
+          .join("");
+      if (ai && status === "本机语义匹配") {
+        const p = out.querySelector("p");
+        p.textContent = "正在根据原文整理回答…";
+        const rows = hits.map(({ row, path, links }, i) => {
+          const at = Math.max(0, row.text.indexOf(path.at(-1)) - 200);
+          return {
+            id: i + 1,
+            date: row.date,
+            text: row.text.slice(at, at + 650),
+            path,
+            links,
+          };
+        });
+        try {
+          const { answer } = await model({ question, rows });
+          if (
+            !answer.match(/\[\d+\]/) ||
+            [...answer.matchAll(/\[(\d+)\]/g)].some(
+              (m) => +m[1] < 1 || +m[1] > rows.length,
+            )
+          )
+            throw Error();
+          p.textContent = answer;
+        } catch {
+          p.textContent = "暂未获得带有效编号的回答，请直接核对下方原文。";
+        }
+      }
+    } finally {
+      button.disabled = false;
     }
   };
 }
-load();

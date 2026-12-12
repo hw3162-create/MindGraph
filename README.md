@@ -1,12 +1,17 @@
-# MindGraph · 心理图谱
+<p align="center"><img src="assets/logo.svg" width="78" alt="MindGraph logo"></p>
+<h1 align="center">MindGraph</h1>
+<p align="center">A local-first journal graph for tracing patterns back to your own words.</p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#quick-start">Quick start</a> · <a href="#how-recall-works">How recall works</a></p>
 
-Explore recurring patterns in your journal with a local, interactive graph.
+When you remember feeling uneasy before a presentation, which other entries might help you understand that moment? MindGraph connects the people, events, feelings and actions you record. You can inspect each connection, change its meaning or hide it.
 
-用自己的原话核对每一条关联。打开项目，点选「焦虑」，查看它在哪些日记中与「项目汇报」一起出现。示例空间包含 8 篇虚构日记，与个人空间分开保存。
+![Demo with fictional entries showing a selected node, category clusters, night mode and a question with journal sources](assets/demo.gif)
 
-## 本地运行
+The interface and built-in vocabulary are in Simplified Chinese. The demo contains eight fictional entries. Your personal journal lives in a separate browser storage key.
 
-使用 Node.js 22 或更高版本，无需安装 npm 依赖。
+## Quick start
+
+With Node.js 22+ and Git installed, run these commands. The app has no runtime npm dependencies.
 
 ```sh
 git clone https://github.com/hw3162-create/MindGraph.git
@@ -14,27 +19,41 @@ cd MindGraph
 node server.mjs
 ```
 
-打开 [本机应用](http://127.0.0.1:5187/)。只想试用离线功能也可以直接打开 index.html。文件模式和本地服务的浏览器存储不互通，建议固定使用本地服务。
+Open [127.0.0.1:5187](http://127.0.0.1:5187/). For a quick offline preview you can also open `index.html` directly. Stick to one origin for your journal because file and HTTP storage are separate.
 
-## 从一篇日记开始
+### Try the sample graph
 
-1. 点击「写日记」，输入正文或选择 UTF-8 TXT / Markdown 文件。独占一行的三个短横线会拆分日记，同一批使用同一日期。
-2. 核对提取的词和类别。每行一个短语和分类，例如「散步 行为」。保存后自动进入个人空间。
-3. 拖动画布、缩放或按类别筛选。选中节点追溯原文。虚线连接同篇出现的节点，可确认、修改备注或隐藏。相同名称会合并，建议统一分类。
-4. 在「模式洞察」展开重复组合，在「历史问答」输入具体词语，例如「什么时候感到平静？」。
+1. Select **焦虑** (anxiety), then open **查看全部相关日记** to read the original entries. Dashed edges indicate shared entries. Confirming an association makes its line solid. Proximity and shared entries do not imply causation.
+2. Drag a node to see the network settle. **分类聚类** groups nodes by emotion, event, thought, need and behavior. The moon toggles dark mode.
+3. Open **时间轴** (timeline) and mark a relevant entry with **重点记忆**. It gets a ranking boost in future searches.
+4. Open **历史问答** (recall) and try `我什么时候会焦虑？`. Expand a result to see the original text and any graph path that led to it.
+5. Choose **写日记** to type or import UTF-8 TXT or Markdown. Review the proposed labels before saving. Saving always goes to your personal space. Each entry is limited to 6,000 characters and 12 labels. Separate entries with a line containing `---`.
 
-## 可选本地 AI
+## How recall works
 
-在本机 Ollama 中安装 qwen3.5:9b 并启动服务（127.0.0.1:11434）。在空间设置中勾选使用本机 Ollama。刷新后恢复离线模式。
+![Architecture of the offline graph, browser persistence and optional on-device model](assets/architecture.svg)
 
-- 默认用中文词表匹配，无法区分否定和语境。无匹配时截取开头作为待修改的事件名。
-- AI 模式将新输入的正文发送给本机模型提取节点。问答使用连续双字符和节点名匹配，最多取三篇原文交给本机模型生成回答。未使用向量数据库。
-- 关联始终由同篇共现生成。确认与隐藏作用于整对节点。统计和模型回答仅供反思，不能据此判断因果或诊断心理状况。
+- **Memory.** The browser keeps original entries, reviewed labels, stars and relationship edits. On load it rebuilds the graph from this record. Repeated labels merge by exact name. A star boosts a relevant entry by 32% and never retrieves unrelated text on its own.
+- **Retrieval.** Offline mode uses a small Chinese synonym dictionary, label matching and two-character text overlap. Optional Qwen maps a question to up to three of the 180 most frequent node names. Unknown names are discarded.
+- **Graph expansion.** Search follows visible edges up to two hops. Confirmation strengthens a path. A related entry can occupy one of four result slots to show a connection across entries. Removing an edge excludes that route, while independent text matches and alternate routes can still surface the entry.
+- **Generation.** In AI mode the local model receives up to four excerpts of 650 characters each, paths and confirmed notes. The app checks citation numbers and keeps the source text available. Valid numbering does not guarantee an accurate answer. Offline mode shows the evidence directly.
 
-## 数据边界
+### Optional local AI
 
-日记与关联保存在浏览器 localStorage，明文且受容量限制。清除站点数据会丢失记录。导出的 JSON 包含原文，请私下保管，当前版本暂不支持回导。不要将真实日记、导出文件或个人截图提交到仓库。请只在可信私人设备上运行，并确保本机模型服务可信。
+Install Ollama and use a machine capable of running the 9B model. Downloading the model requires network access and several GB of disk space.
 
-## 手动验证
+```sh
+ollama pull qwen3.5:9b
+```
 
-用虚构内容「散步后感到平静」保存一篇日记，应出现两个节点和一条虚线。确认关联并刷新，检查实线仍在。切换回示例空间，检查仍有 8 篇日记。
+Start Ollama if it is not already listening at `127.0.0.1:11434`. Run MindGraph through Node, open the space menu at the top right and check **使用本机 Ollama**. Reloading the page turns AI off. The local server supports label extraction, semantic matching and graph-grounded answers. No vector database is required.
+
+## Privacy and limits
+
+- Browser localStorage is **unencrypted** and quota-limited. Clearing site data removes the journal. The JSON export includes private text and currently has no built-in restore command. Keep exports out of Git.
+- The Node server listens on loopback and forwards AI requests to local Ollama. Enabling AI shares new entry text, questions, node names and retrieved evidence with that service. Use a trusted device and model setup.
+- The force layout is designed for personal collections. Large graphs may slow down. Keyword matches can miss context or negation, and AI suggestions can be wrong. Review them. This is a reflection tool with no diagnostic function.
+
+## Development
+
+Run `node --test memory.test.js` to check retrieval. The layout lives in `graph.js`, ranking in `memory.js`, journal workflows in `app.js` and the optional model adapter in `server.mjs`. Use fictional examples for bug reports and screenshots.
