@@ -49,12 +49,27 @@ let demo = localStorage.mgMode !== "mine",
   dx = 0,
   dy = 0,
   filter = -1;
+let storageKey, saved;
 function load() {
-  data = JSON.parse(localStorage[demo ? "mgDemo" : "mgMine"] || "null") || {
-    rows: demo ? samples : [],
+  const nextKey = !demo
+    ? "mgMine"
+    : localStorage.mgMode === "demo" ||
+        (!localStorage.mgMode && localStorage.mgDemo)
+      ? "mgDemo"
+      : "mgSeries";
+  const incoming = safeRead(nextKey);
+  storageKey = nextKey;
+  saved = localStorage.getItem(storageKey);
+  data = incoming || {
+    rows: demo
+      ? storageKey === "mgSeries"
+        ? Timeline.series()
+        : structuredClone(samples)
+      : [],
     edits: {},
   };
   sel = "";
+  initPeriod();
   points = [];
   springs = [];
   reset();
@@ -62,7 +77,14 @@ function load() {
 }
 function save() {
   try {
-    localStorage[demo ? "mgDemo" : "mgMine"] = JSON.stringify(data);
+    if (localStorage.getItem(storageKey) !== saved) {
+      alert("另一标签页已更改数据，请重新核对。");
+      load();
+      return false;
+    }
+    const raw = JSON.stringify(data);
+    localStorage.setItem(storageKey, raw);
+    saved = raw;
   } catch {
     alert("存储空间不足，修改未保存。");
     load();
@@ -72,40 +94,31 @@ function save() {
   return true;
 }
 function build() {
-  const ns = new Map(),
-    es = new Map();
   data.rows.sort((a, b) => b.date.localeCompare(a.date));
-  for (const row of data.rows) {
-    for (const [label, type] of row.tags) {
-      if (!ns.has(label)) ns.set(label, { label, type, refs: [] });
-      ns.get(label).refs.push(row);
-    }
-    for (let i = 0; i < row.tags.length; i++)
-      for (let j = i + 1; j < row.tags.length; j++) {
-        const pair = [row.tags[i][0], row.tags[j][0]].sort(),
-          key = JSON.stringify(pair);
-        const edit = data.edits[key];
-        if (edit?.hidden) continue;
-        if (!es.has(key)) es.set(key, { pair, key, ...edit, count: 0 });
-        es.get(key).count++;
-      }
-  }
-  nodes = [...ns.values()].sort((a, b) => b.refs.length - a.refs.length);
-  edges = [...es.values()].sort((a, b) => b.count - a.count);
-  if (!ns.has(sel)) sel = nodes[0]?.label;
-  $("#mode").textContent = demo ? "示例空间 ▾" : "我的空间 ▾";
+  shown = Timeline.range(data.rows, ...boundsForDate());
+  ({ nodes, edges } = Timeline.graph(shown, data.edits));
+  if (!nodes.some((n) => n.label === sel)) sel = nodes[0]?.label;
+  $("#mode").textContent = demo
+    ? storageKey === "mgSeries"
+      ? "示例 · 90 天 ▾"
+      : "示例空间 ▾"
+    : "我的空间 ▾";
   $("#stats").textContent =
     nodes.length +
-    " 个节点  ·  " +
+    " 个节点　" +
     edges.length +
-    " 条关联  ·  " +
-    data.rows.length +
+    " 条关联　" +
+    shown.length +
     " 篇日记";
+  renderTime();
   layout();
   detail();
 }
 function pick(i) {
+  if (!nodes[i]) return;
+  stop();
   sel = nodes[i].label;
+  marked.clear();
   draw();
   detail();
   $("aside").scrollTop = 0;
@@ -123,18 +136,14 @@ function detail() {
     panel = $("aside");
   if (!n) {
     panel.innerHTML =
-      '<h2>从今天开始</h2><p>写下发生的事和当时的感受。</p><button onclick="compose()">写第一篇日记</button>';
+      '<h2>从今天开始</h2><p>当前时段没有记录，可调整日期或写日记。</p><button onclick="compose()">写第一篇日记</button>';
     return;
   }
   const links = edges.filter((e) => e.pair.includes(sel));
   panel.innerHTML =
     `<div class="bar"><small>节点详情</small><span class="tag">${types[n.type]}</span></div><h1>${esc(sel)}</h1>
  <div class="muted">出现于 ${n.refs.length} 篇日记 · 最近 ${n.refs[0].date}</div>
- <div class="trail">${n.refs
-   .slice()
-   .reverse()
-   .map((r) => `<i title="${r.date}" class="${r.pinned ? "star" : ""}"></i>`)
-   .join("")}<small>首次 ${n.refs.at(-1).date}</small></div>
+ ${trend(n)}
  <h3>原文片段</h3>${refs(n.refs.slice(0, 1))}
  <button class="flat" onclick="historyView(true)">查看全部相关日记 ↗</button>
  <h3>相关节点 · ${links.length}</h3><small>虚线代表同篇共现，确认后变为实线。</small>` +
@@ -148,6 +157,7 @@ function detail() {
       .join("");
 }
 function edit(i, action) {
+  stop();
   const e = edges[i],
     v = data.edits[e.key] || {};
   if (action === 0) v.ok = !v.ok;
@@ -161,31 +171,47 @@ function edit(i, action) {
     if (!confirm("隐藏这对节点的关联？可在空间设置恢复。")) return;
     v.hidden = true;
   }
+  if (action !== 2) {
+    v.log ??= [];
+    v.log.push({
+      date: new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 10),
+      ok: v.ok,
+    });
+  }
   data.edits[e.key] = v;
   save();
 }
 function modal(title, html) {
+  stop();
+  const page = [
+    "总览",
+    "全部日记",
+    "模式洞察",
+    "历史问答",
+    "重点记忆",
+  ].includes(title);
+  if (dlg.open && dlg.classList.contains("page") !== page) dlg.close();
+  dlg.classList.toggle("page", page);
   $("#title").textContent = title;
   $("#body").innerHTML = html;
-  if (!dlg.open) dlg.showModal();
+  if (!dlg.open) {
+    if (page) dlg.show();
+    else dlg.showModal();
+  }
   dlg.scrollTop = 0;
 }
 function settings() {
   modal(
     "空间设置",
     `<p>当前为${demo ? "虚构示例" : "个人日记"}空间。两个空间独立保存。</p>
- <button onclick="switchSpace()">切换至${demo ? "我的空间" : "示例空间"}</button>
- <h3>分析方式</h3><label><input type="checkbox" ${ai ? "checked" : ""} onchange="ai=this.checked"> 使用本机 Ollama（本次会话）</label>
+ <button onclick="setSpace('series')">90 天示例</button> <button onclick="setSpace('demo')">经典示例</button> <button onclick="setSpace('mine')">我的空间</button>
+ <h3>分析方式</h3><label><input type="checkbox" ${ai ? "checked" : ""} onchange="ai=this.checked;inspectModel()"> 使用本机 Ollama（本次会话）</label>
  <p class="muted">默认使用离线词表。启用后将新日记、问题、当前空间的节点名及最多四篇命中日记的摘录交给本机模型。仅供自我反思，关联不代表因果。</p>
  <h3>本地数据</h3><p>日记明文保存在此浏览器。清除网站数据会丢失记录。请在私人设备使用。</p>
  <button onclick="backup()">导出当前空间 JSON</button> <button onclick="Object.values(data.edits).forEach(v=>v.hidden=false);save();dlg.close()">恢复隐藏关联</button>`,
   );
-}
-function switchSpace() {
-  demo = !demo;
-  localStorage.mgMode = demo ? "demo" : "mine";
-  load();
-  dlg.close();
 }
 function backup() {
   const a = document.createElement("a");
@@ -201,10 +227,10 @@ function pin(i, related) {
 }
 function historyView(related = false) {
   modal(
-    related ? sel + " · 相关日记" : "日记时间轴",
+    related ? sel + " · 相关日记" : "全部日记",
     data.rows
       .map((r, i) =>
-        related && !r.tags.some((t) => t[0] === sel)
+        related && (!shown.includes(r) || !r.tags.some((t) => t[0] === sel))
           ? ""
           : refs([r]) +
             `<div class="bar"><button onclick="pin(${i},${related})">${r.pinned ? "★ 取消记忆" : "☆ 重点记忆"}</button><small>${esc(r.tags.map((t) => t[0]).join(" · "))}</small><button onclick="removeRow(${i})">删除日记</button></div>`,
@@ -215,6 +241,12 @@ function historyView(related = false) {
 function removeRow(i) {
   if (!confirm("永久删除这篇日记？")) return;
   data.rows.splice(i, 1);
+  const remaining = new Set(
+    data.rows.flatMap((r) => r.tags.map((t) => JSON.stringify(t[0]))),
+  );
+  for (const key of Object.keys(data.positions || {}))
+    if (!remaining.has(key)) delete data.positions[key];
+  if (!data.rows.length) initPeriod();
   for (const key of Object.keys(data.edits))
     if (
       !data.rows.some((r) =>
@@ -239,7 +271,7 @@ function patterns() {
       list
         .map(
           (e) =>
-            `<details class="line"><summary>${esc(e.pair.join(" × "))} · ${e.count} 篇</summary>${refs(data.rows.filter((r) => e.pair.every((l) => r.tags.some((t) => t[0] === l))))}</details>`,
+            `<details class="line"><summary>${esc(e.pair.join(" × "))} · ${e.count} 篇</summary>${refs(shown.filter((r) => e.pair.every((l) => r.tags.some((t) => t[0] === l))))}</details>`,
         )
         .join("") +
       (!list.length ? "暂无足够记录。" : ""),
@@ -280,7 +312,17 @@ function compose() {
         .map((x) => x.trim())
         .filter(Boolean)) {
         if (text.length > 6000) throw Error("单篇超过 6000 字，请拆分。");
-        const tags = ai ? (await model({ text })).tags : extract(text);
+        if (!dlg.open || !b.isConnected) return;
+        let tags;
+        try {
+          tags = ai ? (await model({ text })).tags : extract(text);
+        } catch {
+          if (!dlg.open || !b.isConnected) return;
+          if (!confirm("本机模型不可用。改用离线词表处理并保留原文？")) return;
+          tags = extract(text);
+          ai = false;
+          inspectModel();
+        }
         if (
           !Array.isArray(tags) ||
           !tags.length ||
@@ -296,12 +338,13 @@ function compose() {
         drafts.push({ text, date: f.elements[0].value, tags });
       }
       if (!drafts.length) throw Error("请填写正文。");
-      if (b.isConnected) review(drafts);
+      if (dlg.open && b.isConnected) review(drafts);
     } catch (err) {
       status.textContent =
         err.message.startsWith("单篇") || err.message === "请填写正文。"
           ? err.message
           : "本机模型不可用或输出异常。可关闭 AI 后重试。";
+    } finally {
       b.disabled = false;
     }
   };
@@ -345,16 +388,20 @@ function review(rows) {
       load();
     }
     data.rows.unshift(...rows);
+    initPeriod();
     sel = rows[0].tags[0][0];
     reset();
-    if (save()) dlg.close();
+    if (save()) {
+      dlg.close();
+      toast("已保存至我的空间");
+    }
   };
 }
 function ask() {
   modal(
     "历史问答",
     `<p>${ai ? "本机 Qwen · 语义匹配与图谱检索" : "离线检索 · 同义词与图谱路径"}</p>
- <small>在时间轴标记「重点记忆」，相关日记会优先出现。最多沿两条关联查找，路径不代表因果。</small>
+ <small>仅检索当前图谱时段。在日记中标记「重点记忆」，相关日记会优先出现。最多沿两条关联查找，路径不代表因果。</small>
  <form class="row"><input required maxlength="200" style="min-width:0;flex:1" placeholder="我什么时候感到不安？"><button class="primary">提问</button></form><div id="answer" aria-live="polite"></div>`,
   );
   $("form").onsubmit = async (e) => {
@@ -381,7 +428,7 @@ function ask() {
         }
       }
       if (!dlg.open || !out.isConnected || current !== data) return;
-      const hits = Memory.retrieve(question, current.rows, edges, matches);
+      const hits = Memory.retrieve(question, shown, edges, matches);
       if (!hits.length) {
         out.textContent = status + " · 暂无匹配记录。请尝试具体节点名。";
         return;

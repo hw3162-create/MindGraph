@@ -5,9 +5,9 @@
 
 When you remember feeling uneasy before a presentation, which other entries might help you understand that moment? MindGraph connects the people, events, feelings and actions you record. You can inspect each connection, change its meaning or hide it.
 
-![Demo with fictional entries showing a selected node, category clusters, night mode and a question with journal sources](assets/demo.gif)
+![90-day fictional journal playback](assets/timeline.gif)
 
-The interface and built-in vocabulary are in Simplified Chinese. The demo contains eight fictional entries. Your personal journal lives in a separate browser storage key.
+The interface and built-in vocabulary are in Simplified Chinese. New installations open a 90-day fictional journal. The original eight-entry demo is available from the space menu. Your personal journal lives in a separate browser storage key.
 
 ## Quick start
 
@@ -25,9 +25,17 @@ Open [127.0.0.1:5187](http://127.0.0.1:5187/). For a quick offline preview you c
 
 1. Select **焦虑** (anxiety), then open **查看全部相关日记** to read the original entries. Dashed edges indicate shared entries. Confirming an association makes its line solid. Proximity and shared entries do not imply causation.
 2. Drag a node to see the network settle. **分类聚类** groups nodes by emotion, event, thought, need and behavior. The moon toggles dark mode.
-3. Open **时间轴** (timeline) and mark a relevant entry with **重点记忆**. It gets a ranking boost in future searches.
-4. Open **历史问答** (recall) and try `我什么时候会焦虑？`. Expand a result to see the original text and any graph path that led to it.
+3. Open **日记** (journal) and mark a relevant entry with **重点记忆**. It gets a ranking boost in future searches.
+4. Open **AI 助手** (recall) and try `我什么时候会焦虑？`. Expand a result to see the original text and any graph path that led to it.
 5. Choose **写日记** to type or import UTF-8 TXT or Markdown. Review the proposed labels before saving. Saving always goes to your personal space. Each entry is limited to 6,000 characters and 12 labels. Separate entries with a line containing `---`.
+
+## Explore time and structure
+
+Select the clock view (时间), then press Space or the play button. Use the date button to set the range. Cumulative mode includes entries from the start through the cursor. Snapshot mode uses the current day, a trailing week or the calendar month to date. The bars count tag occurrences. Comparing intervals shows counts and shares of entries, with expandable evidence. Graph edges use current visibility and confirmation settings. Confirmation history starts with this update.
+
+Shift-drag to select nodes. Drag a node to pin it, right-click to release, or double-click for one- and two-hop focus. The top-right controls export SVG and PNG. Exports may contain personal labels. Recall uses the active period.
+
+[Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TEST_REPORT.md) · [Roadmap](docs/ROADMAP.md)
 
 ## How recall works
 
@@ -56,4 +64,4 @@ Start Ollama if it is not already listening at `127.0.0.1:11434`. Run MindGraph 
 
 ## Development
 
-Run `node --test memory.test.js` to check retrieval. The layout lives in `graph.js`, ranking in `memory.js`, journal workflows in `app.js` and the optional model adapter in `server.mjs`. Use fictional examples for bug reports and screenshots.
+Run `node --test` to check retrieval. The layout lives in `graph.js`, ranking in `memory.js`, journal workflows in `app.js` and the optional model adapter in `server.mjs`. Use fictional examples for bug reports and screenshots.

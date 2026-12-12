@@ -13,3 +13,13 @@
 !assets/logo.svg
 !assets/demo.gif
 !assets/architecture.svg
+!workspace.js
+!timeline.js
+!timeline.test.js
+!assets/timeline.gif
+!docs/
+!docs/ARCHITECTURE.md
+!docs/TECHNICAL_DEBT.md
+!docs/ROADMAP.md
+!docs/CHANGELOG.md
+!docs/TEST_REPORT.md

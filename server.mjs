@@ -7,6 +7,8 @@ const files = {
   "/index.html": "index.html",
   "/app.js": "app.js",
   "/memory.js": "memory.js",
+  "/timeline.js": "timeline.js",
+  "/workspace.js": "workspace.js",
   "/graph.js": "graph.js",
   "/theme.css": "theme.css",
   "/assets/logo.svg": "assets/logo.svg",
@@ -31,6 +33,19 @@ createServer(async (req, res) => {
   };
   if (req.headers.host !== host) return end(403);
   try {
+    if (req.method === "GET" && req.url === "/status") {
+      const r = await fetch("http://127.0.0.1:11434/api/tags", {
+        redirect: "error",
+        signal: AbortSignal.timeout(2500),
+      });
+      res.setHeader("Content-Type", "application/json");
+      return end(
+        200,
+        JSON.stringify({
+          ready: (await r.json()).models.some((m) => m.name === "qwen3.5:9b"),
+        }),
+      );
+    }
     if (req.method === "GET" && Object.hasOwn(files, req.url)) {
       const file = files[req.url];
       res.setHeader(
