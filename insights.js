@@ -21,14 +21,10 @@ function patterns() {
       `<button class="metric" data-source="${sources.push(list) - 1}" title="${esc(label)} · ${list.length} 篇"><span>${esc(label)}</span><i style="width:${(100 * list.length) / rows.length}%"></i><b>${list.length}</b></button>`;
     const group = (title, arr) =>
       `<h3>${title}</h3>${arr.map(([label, list]) => bar(label, list)).join("") || "<small>记录不足</small>"}`;
-    const emotions = graph.nodes.filter((n) => n.type === 0),
-      byDay = (d) =>
-        rows.filter((r) => r.date === d && r.tags.some((t) => t[1] === 0));
+    const emotions = graph.nodes.filter((n) => n.type === 0);
     const count = (arr, t) =>
       arr.filter((r) => r.tags.some((x) => x[0] === t)).length;
-    const heat = Array.from({ length: Math.min(length, 91) }, (_, i) =>
-      iso(day(b) - Math.min(length, 91) + i + 1),
-    );
+    const heat = Timeline.calendar(rows, a, b);
     const labels = new Map(graph.nodes.map((n) => [n.label, n.type]));
     const pairs = (t) =>
       graph.edges
@@ -56,11 +52,22 @@ function patterns() {
    ["用户自评", self],
    ["经核对的 AI 标签", machine],
  ])}
- <h3>情绪日历 · 最近 ${heat.length} 天</h3>
- <div class="heat">${heat
-   .map((d) => {
-     const r = byDay(d);
-     return `<button title="${d} · ${r.length} 篇" data-source="${sources.push(r) - 1}" style="--alpha:${r.length ? Math.min(85, 32 + 12 * r.length) : 4}%">${d.slice(-2)}</button>`;
+ <h3>情绪日历 · 全部 ${length} 天</h3>
+ <small>${heat[0].width === 1 ? "按日显示，颜色深浅代表有情绪标签的篇数。" : "每格最多 " + heat[0].width + " 天，显示有情绪标签的篇数 / 总篇数。"}点击查看对应原文。</small>
+ <div class="heat ${heat[0].width > 1 ? "grouped" : ""}">${heat
+   .map(({ from, to, width, entries: r, total }) => {
+     const label =
+       (from === to ? from : from + " 至 " + to) +
+       " · " +
+       r.length +
+       " / " +
+       total +
+       " 篇含情绪标签";
+     const strength =
+       width === 1
+         ? Math.min(85, 32 + 12 * r.length)
+         : Math.round(20 + (65 * r.length) / Math.max(1, total));
+     return `<button title="${label}" aria-label="${label}" data-source="${sources.push(r) - 1}" style="--alpha:${r.length ? strength : 4}%" ${r.length ? "" : "disabled"}>${width === 1 ? from.slice(-2) : from + "<br>" + r.length + "/" + total}</button>`;
    })
    .join("")}</div>
  ${group(

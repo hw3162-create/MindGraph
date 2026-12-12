@@ -228,3 +228,21 @@ body[data-page="总览"] nav button[title="总览"] {
 #dash .heat button {
   font-weight: 600;
 }
+#map.compact [data-index]:not(:hover, :focus, [aria-pressed="true"]) text {
+  display: none;
+}
+#map.compact circle {
+  transition: none;
+}
+#map [data-index]:focus-visible circle {
+  stroke: var(--ink);
+  stroke-width: 5px;
+}
+.heat.grouped {
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+}
+#drafts {
+  min-width: 0;
+  max-width: 70%;
+  flex: 1;
+}

@@ -25,8 +25,8 @@ Open [127.0.0.1:5187](http://127.0.0.1:5187/). Use this exact address and the sa
 
 | Area | What to try |
 | --- | --- |
-| Journal · 日记 | Switch to 我的空间. Write with headings, bold text or lists. Add an optional check-in, review evidence and edit labels. Find notes by keyword, calendar or favorite. |
-| Graph · 心理图谱 | Drag to pin, right-click to release, Shift-drag to select, double-click to explore neighbors. Dashed lines mean co-occurrence. A solid line indicates review. |
+| Journal · 日记 | Switch to 我的空间. Keep multiple named drafts. Write with headings, bold text or lists. Add an optional check-in, review evidence and edit labels. Find notes by keyword, calendar or favorite. |
+| Graph · 心理图谱 | Tab into the graph, use arrow keys to move, then Enter or Space to inspect. Drag to pin, right-click to release, Shift-drag to select, double-click to explore neighbors. Dashed lines mean co-occurrence. A solid line indicates review. |
 | Timeline · 时间演化 | Choose snapshot or cumulative playback. Compare two periods and open the source records behind each count. |
 | Insights · 模式洞察 | Explore recorded emotions, needs and behavior alongside the number of days covered. Open a bar or calendar cell for evidence. |
 | Memory · 重点记忆 | Star sources, adjust ranking, add grounded notes or merge aliases reversibly. Exclude individual records from future recall. |
@@ -43,7 +43,7 @@ Open [127.0.0.1:5187](http://127.0.0.1:5187/). Use this exact address and the sa
 Browser JavaScript and SVG handle storage, graph physics, temporal analysis and offline search. The Node server serves an allowlist of files and forwards optional inference requests. Recall combines text overlap, labels, synonyms, two-hop graph expansion, time filters and star weights. Up to four passages are returned. Citation numbers are checked for range. Their presence cannot establish that the model interpreted a passage correctly.
 
 1. For local inference, run Ollama on `127.0.0.1:11434` with `ollama pull qwen3.5:9b`. Optional vectors use `ollama pull nomic-embed-text`. Downloads require network access.
-2. Open settings and authorize model analysis. Vector retrieval has a separate opt-in. If unavailable, lexical and graph recall remain usable.
+2. Open settings and authorize model analysis. Vectors require separate permission and only adjust the order of matches supported by other evidence. If unavailable, lexical and graph recall remain usable.
 3. For an optional OpenAI-compatible endpoint, the server operator sets `MINDGRAPH_CHAT_URL` to a full HTTPS chat-completions URL, `MINDGRAPH_MODEL` and optionally `MINDGRAPH_API_KEY` before launch. Select the compatible service and approve the data transfer in the UI. Never place credentials in a browser file or commit them.
 
 ## Privacy and limits
@@ -53,6 +53,8 @@ Data stays in browser storage by default. Personal-space encryption and encrypte
 Counts describe writing patterns. They do not measure mental health or prove causation. This is a reflection aid, not a diagnostic or emergency service.
 
 ## Development
+
+The [check workflow](.github/workflows/check.yml) runs a Compose smoke test and recovery scenarios in three browser engines. With the two Ollama models installed, `npm run models` checks a local compatible endpoint and six synthetic retrieval cases. It overrides remote provider settings for this child process.
 
 Run `npm test`, `npm run lint` and `npm run evaluate`. See [architecture](docs/ARCHITECTURE.md), [synthetic evaluation](docs/EVALUATION.md), [test report](docs/TEST_REPORT.md), [roadmap](ROADMAP.md), [contributing](CONTRIBUTING.md), and [draft release notes](docs/RELEASE-v1.0.0.md).
 

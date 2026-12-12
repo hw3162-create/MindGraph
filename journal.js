@@ -124,7 +124,7 @@ function historyView(related = false) {
   render();
 }
 const checks = ["情绪", "精力", "压力", "睡眠", "重要事件", "需要"];
-function compose(entry) {
+function compose(entry, draftId) {
   if (demo && !entry) {
     const requested = ai;
     startSpace("mine");
@@ -132,14 +132,17 @@ function compose(entry) {
     if (requested) toast("已切至个人空间，模型权限已重置");
   }
   const base = entry || {},
-    id = base.id || "new";
-  const draft = data.draft?.id === id ? data.draft : null;
-  if (data.draft && !draft && !confirm("打开其他编辑器会替换已有草稿，继续？"))
-    return;
+    entryId = base.id ?? null;
+  const list = data.drafts.filter((x) => x.entryId === entryId);
+  const draft = draftId ? list.find((x) => x.id === draftId) : list[0];
+  const id = draft?.id || draftId || Engine.uid();
   const initial = draft || base;
   modal(
     entry ? "编辑日记" : "写日记",
-    `<form id="editor"><div class="row"><input name="date" aria-label="日期" type="date" required value="${esc(initial.date || today())}"><input name="time" aria-label="时间" type="time" value="${esc(initial.time || new Date().toTimeString().slice(0, 5))}"><small>${demo ? "仅修改虚构示例" : temporary ? "临时空间" : "个人空间"}</small></div>
+    `<div class="row">
+ ${entry ? "" : `<select aria-label="切换草稿" id="drafts"><option disabled ${draft ? "" : "selected"}>新草稿</option>${list.map((x, i) => `<option value="${i}" ${x.id === id ? "selected" : ""}>${esc(x.name || x.body.trim().slice(0, 20) || "未命名")} · ${esc(x.date || "")}</option>`).join("")}</select><button id="addDraft">＋ 新草稿</button>`}
+ </div>
+ <form id="editor"><input name="draftName" maxlength="60" placeholder="草稿名称（选填）" aria-label="草稿名称" value="${esc(draft?.name || "")}"><div class="row"><input name="date" aria-label="日期" type="date" required value="${esc(initial.date || today())}"><input name="time" aria-label="时间" type="time" value="${esc(initial.time || new Date().toTimeString().slice(0, 5))}"><small>${demo ? "仅修改虚构示例" : temporary ? "临时空间" : "个人空间"}</small></div>
  <input name="labels" placeholder="自定义标签，用逗号分开" value="${esc((initial.labels || []).join(", "))}">
  <details><summary>每日记录 · 可跳过</summary><div class="checkins">${checks.map((t, i) => `<label>${t}<input name="c${i}" maxlength="150" value="${esc(initial.check?.[i] || "")}"></label>`).join("")}</div></details>
  <textarea name="text" rows="8" placeholder="自由书写，支持 Markdown 标题、粗体与列表">${esc(initial.body ?? initial.text ?? "")}</textarea>
@@ -169,22 +172,67 @@ function compose(entry) {
     $("#markdown").innerHTML = md(field("text").value);
   }
   count(draft ? "已恢复草稿" : "自动保存草稿");
-  let timer;
+  let timer,
+    dirty = false;
   const flush = () => {
     clearTimeout(timer);
     if (!f.isConnected || locked) return;
-    data.draft = read();
-    count(commitData() ? (temporary ? "仅内存" : "草稿已暂存") : "保存失败");
+    dirty = false;
+    const item = { ...read(), entryId, name: field("draftName").value.trim() };
+    Engine.putDraft(data, item);
+    if (!entry) {
+      const select = $("#drafts");
+      let index = list.findIndex((x) => x.id === id);
+      if (index < 0) {
+        index = list.push(item) - 1;
+        select.add(new Option("", String(index)));
+      }
+      select.options[index + 1].textContent =
+        (item.name || item.body.trim().slice(0, 20) || "未命名") +
+        " · " +
+        item.date;
+      select.value = String(index);
+    }
+    count(
+      commitData()
+        ? temporary
+          ? "仅内存"
+          : session
+            ? "正在加密"
+            : "草稿已暂存"
+        : "保存失败",
+    );
+    if (session)
+      pending.then(() => {
+        if (f.isConnected && !dirty)
+          count(writeFailed ? "保存失败" : "已加密暂存");
+      });
   };
+  f.flushDraft = () => {
+    if (dirty) flush();
+  };
+  if (!entry) {
+    $("#addDraft").onclick = () => {
+      f.flushDraft();
+      compose(null, Engine.uid());
+    };
+    $("#drafts").onchange = (e) => {
+      const next = list[Number(e.target.value)].id;
+      f.flushDraft();
+      compose(null, next);
+    };
+  }
   f.oninput = () => {
+    dirty = true;
     count("编辑中");
     clearTimeout(timer);
     timer = setTimeout(flush, 350);
   };
-  f.onchange = flush;
+  f.onchange = f.flushDraft;
   $("#discard").onclick = () => {
     clearTimeout(timer);
-    delete data.draft;
+    dirty = false;
+    Engine.dropDraft(data, id);
     commitData();
     dlg.close();
   };
@@ -270,7 +318,7 @@ function compose(entry) {
         r.relations = Engine.proposals(r);
         drafts.push(r);
       }
-      if (dlg.open && f.isConnected) reviewEntries(drafts, entry);
+      if (dlg.open && f.isConnected) reviewEntries(drafts, entry, id);
     } catch (err) {
       msg.textContent = err.message;
     } finally {
@@ -278,12 +326,12 @@ function compose(entry) {
     }
   };
 }
-function reviewEntries(rows, entry) {
+function reviewEntries(rows, entry, draftId) {
   modal(
     "核对节点",
     `<p>每行填写「名称 分类」，也可以留空。请核对原文，删除不贴切的推测。</p><small>${types.join(" / ")}</small><form id="review">${rows.map((r, i) => `<div class="box">${r.date} · ${esc(r.source)}<br>${esc(r.text)}</div><textarea rows="4" data-n="${i}">${esc(r.tags.map(([n, t]) => n + " " + types[t]).join("\n"))}</textarea>${r.relations.map((l, j) => `<label><input type="checkbox" data-rel="${i}-${j}"> 确认候选关系 ${l.kind} · ${esc(l.quote)}</label>`).join("")}`).join("")}<button type="button">返回编辑</button> <button class="primary">确认保存</button><p role="status"></p></form>`,
   );
-  $("#review button").onclick = () => compose(entry);
+  $("#review button").onclick = () => compose(entry, draftId);
   $("#review").onsubmit = (e) => {
     e.preventDefault();
     try {
@@ -317,12 +365,17 @@ function reviewEntries(rows, entry) {
         Engine.purge(data, entry.id);
       } else data.rows.unshift(...next);
       Engine.applyAliases(data);
-      delete data.draft;
+      Engine.dropDraft(data, draftId);
       initPeriod();
       comparison = null;
       if (save()) {
         dlg.close();
-        toast("已保存 " + next.length + " 篇");
+        const notify = () => {
+          if (!writeFailed)
+            toast((temporary ? "已暂存 " : "已保存 ") + next.length + " 篇");
+        };
+        if (session) pending.then(notify);
+        else notify();
       }
     } catch (err) {
       $("#review p").textContent =

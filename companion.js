@@ -51,7 +51,10 @@ async function recall(q, signal) {
               texts: [q, ...part.map((r) => r.text.slice(0, 480))],
             }),
           });
+        if (!res.ok) throw Error();
         const { vectors } = await res.json();
+        if (!Array.isArray(vectors) || vectors.length !== part.length + 1)
+          throw Error();
         part.forEach((r, i) => {
           const score = Engine.cosine(vectors[0], vectors[i + 1]);
           if (score > 0.55) weights.set(r.id, score);
@@ -182,9 +185,7 @@ function aliases() {
 }
 const modes = ["整理感受", "探索主题", "换个角度", "回顾时段", "梳理决策"];
 function risk(q) {
-  return /自杀|不想活了|结束生命|伤害自己|轻生|马上跳楼|想死|kill myself|end my life|suicid/i.test(
-    q,
-  );
+  return Engine.risk(q);
 }
 function ask(chatIndex = -1) {
   let chat = structuredClone(

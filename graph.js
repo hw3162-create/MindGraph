@@ -49,6 +49,8 @@ function layout() {
   }));
   draw();
   if (
+    points.length <= 300 &&
+    past.length <= 300 &&
     kind === "time" &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
@@ -202,6 +204,7 @@ function settleGraph() {
 }
 function position(transformOnly = false) {
   bounds();
+  svg.classList.toggle("compact", points.length > 300 && factor < 0.38);
   const scene = svg.firstElementChild;
   if (!scene) return;
   scene.setAttribute(
@@ -243,7 +246,7 @@ function draw() {
         Array.from(label)
           .join("")
           .match(/.{1,6}/gu) || [];
-      return `<g data-index="${i}" role="button" tabindex="0" aria-label="${esc(label)}" display="${p.show ? "inline" : "none"}" opacity="${p.visible ? 1 : 0.08}" onkeydown="if(event.key==='Enter')pick(${i})" style="--tone:${c}">
+      return `<g data-index="${i}" role="button" tabindex="-1" aria-pressed="${on}" aria-label="${esc(label)}，${types[type]}，${p.count} 篇" display="${p.show ? "inline" : "none"}" opacity="${p.visible ? 1 : 0.08}" style="--tone:${c}">
    ${on ? `<circle r="${r + 12}" fill="${c}1f" stroke="${c}" stroke-dasharray="2 5"/><circle r="${r + 6}" fill="none" stroke="${c}"/>` : ""}
    ${marked.has(label) ? `<circle r="${r + 7}" fill="none" stroke="var(--accent)" stroke-width="4"/>` : ""}
    <circle r="${r}" class="${on ? "chosen" : "orb"}" stroke="${c}" stroke-width="1.6"/>
@@ -256,10 +259,18 @@ function draw() {
         `<path display="${a.show && b.show ? "inline" : "none"}" fill="none" stroke="${pair.includes(sel) ? "var(--focus)" : "var(--link)"}" opacity="${a.visible && b.visible ? 0.88 : 0.08}" stroke-width="${Math.min(4, 0.7 + Math.sqrt(count) * 0.62)}" stroke-dasharray="${ok ? "none" : "5 5"}"/>`,
     )
     .join("");
+  const focused = svg.contains(document.activeElement);
   svg.innerHTML = "<g>" + lines + circles + "</g>";
   const children = svg.firstElementChild.children;
   springs.forEach((e, i) => (e.el = children[i]));
   points.forEach((p, i) => (p.el = children[springs.length + i]));
+  const target =
+    points.find((p) => p.visible && p.label === sel) ||
+    points.find((p) => p.visible);
+  if (target) {
+    target.el.setAttribute("tabindex", "0");
+    if (focused) target.el.focus({ preventScroll: true });
+  }
   position();
   $("#legend").innerHTML = types
     .map(
@@ -268,6 +279,35 @@ function draw() {
     )
     .join("");
 }
+svg.addEventListener("keydown", (e) => {
+  const node = e.target.closest("[data-index]");
+  if (!node || e.ctrlKey || e.altKey || e.metaKey) return;
+  const index = Number(node.dataset.index);
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    pick(index);
+    return;
+  }
+  const visible = points.filter((p) => p.visible);
+  if (!visible.length) return;
+  const i = visible.indexOf(points[index]);
+  const next = {
+    Home: 0,
+    End: visible.length - 1,
+    ArrowRight: i + 1,
+    ArrowDown: i + 1,
+    ArrowLeft: i - 1,
+    ArrowUp: i - 1,
+  };
+  if (!Object.hasOwn(next, e.key)) return;
+  e.preventDefault();
+  const p = visible[(next[e.key] + visible.length) % visible.length];
+  svg.querySelector('[tabindex="0"]')?.setAttribute("tabindex", "-1");
+  p.el.setAttribute("tabindex", "0");
+  p.el.focus({ preventScroll: true });
+  highlight(points.indexOf(p));
+});
+svg.addEventListener("focusout", () => highlight());
 function reset() {
   marked.clear();
   minCount = 1;
@@ -536,7 +576,7 @@ function largeTick(width, height) {
   const grid = new Map(),
     cell = 155;
   for (const p of points) {
-    const a = clustered ? (p.type * Math.PI * 2) / 5 : 0;
+    const a = clustered ? (p.type * Math.PI * 2) / types.length : 0;
     p.vx += ((clustered ? Math.cos(a) * width * 0.3 : 0) - p.x) * 0.003;
     p.vy += ((clustered ? Math.sin(a) * height * 0.3 : 0) - p.y) * 0.003;
     const u = Math.floor(p.x / cell),

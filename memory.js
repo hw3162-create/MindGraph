@@ -77,9 +77,11 @@ const Memory = (() => {
           .sort((a, b) => b.score - a.score);
         const literal = tokens.filter((t) => row.text.includes(t)).length;
         const p = hits[0];
-        const vector = weights.get(row.id) || 0;
+        // Vectors may reorder grounded matches but cannot add unrelated sources.
+        const vector =
+          p || literal ? Math.max(0, Math.min(1, weights.get(row.id) || 0)) : 0;
         const score =
-          vector * 7 +
+          vector +
           (p?.score || 0) +
           Math.min(3, literal) +
           hits.slice(1).reduce((n, x) => n + x.score * 0.08, 0);

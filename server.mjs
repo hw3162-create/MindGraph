@@ -1,6 +1,22 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-const port = 5187,
+const localCompat = "http://127.0.0.1:11434/v1/chat/completions";
+function configuredEndpoint() {
+  try {
+    const raw = process.env.MINDGRAPH_CHAT_URL,
+      url = new URL(raw);
+    return process.env.MINDGRAPH_MODEL &&
+      !url.username &&
+      !url.password &&
+      (url.protocol === "https:" || raw === localCompat)
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
+}
+const endpoint = configuredEndpoint();
+const port = Number(process.env.MINDGRAPH_PORT || 5187),
   host = "127.0.0.1:" + port;
 const files = {
   "/vault.js": "vault.js",
@@ -40,16 +56,25 @@ createServer(async (req, res) => {
   };
   if (req.headers.host !== host) return end(403);
   try {
+    res.setHeader("Cache-Control", "no-store");
+    if (req.method === "GET" && req.url === "/providers") {
+      res.setHeader("Content-Type", "application/json");
+      return end(200, JSON.stringify({ compatible: endpoint?.origin || null }));
+    }
     if (req.method === "GET" && req.url === "/status") {
       const r = await fetch("http://127.0.0.1:11434/api/tags", {
         redirect: "error",
         signal: AbortSignal.timeout(2500),
       });
       res.setHeader("Content-Type", "application/json");
+      const { models } = await r.json();
       return end(
         200,
         JSON.stringify({
-          ready: (await r.json()).models.some((m) => m.name === "qwen3.5:9b"),
+          vectors: models.some((m) =>
+            /^nomic-embed-text(:latest)?$/.test(m.name),
+          ),
+          ready: models.some((m) => m.name === "qwen3.5:9b"),
         }),
       );
     }
@@ -75,30 +100,63 @@ createServer(async (req, res) => {
       raw += part;
       if (raw.length > 40000) return end(413);
     }
-    const input = JSON.parse(raw);
+    let input;
+    try {
+      input = JSON.parse(raw);
+    } catch {
+      return end(400);
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input))
+      return end(400);
     if (req.url === "/vectors") {
-      if (!Array.isArray(input.texts) || input.texts.length > 61)
+      if (
+        !Array.isArray(input.texts) ||
+        input.texts.length < 2 ||
+        input.texts.length > 61 ||
+        input.texts.some(
+          (t) => typeof t !== "string" || !t.trim() || t.length > 6000,
+        )
+      )
         return end(400);
       const result = await fetch("http://127.0.0.1:11434/api/embed", {
         method: "POST",
         redirect: "error",
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(150000),
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: input.texts, model: "nomic-embed-text" }),
+        body: JSON.stringify({
+          input: input.texts.map(
+            (s, i) => (i ? "search_document: " : "search_query: ") + s,
+          ),
+          model: "nomic-embed-text",
+        }),
       });
       if (!result.ok) return end(503);
-      return end(
-        200,
-        JSON.stringify({ vectors: (await result.json()).embeddings }),
-      );
+      const { embeddings: vectors } = await result.json();
+      if (
+        !Array.isArray(vectors) ||
+        vectors.length !== input.texts.length ||
+        vectors.some(
+          (v) =>
+            !Array.isArray(v) ||
+            !v.length ||
+            v.length !== vectors[0].length ||
+            !v.every(Number.isFinite) ||
+            !v.some(Boolean),
+        )
+      )
+        return end(502);
+      res.setHeader("Content-Type", "application/json");
+      return end(200, JSON.stringify({ vectors }));
     }
     const compatible = input.provider === "compatible";
-    const url = compatible
-      ? process.env.MINDGRAPH_CHAT_URL
-      : "http://127.0.0.1:11434/api/chat";
-    if (!url || (compatible && !/^https:\/\//.test(url))) return end(503);
+    const url = compatible ? endpoint?.href : "http://127.0.0.1:11434/api/chat";
+    if (!url) return end(503);
     const headers = { "Content-Type": "application/json" };
-    if (compatible && process.env.MINDGRAPH_API_KEY)
+    if (
+      compatible &&
+      endpoint.protocol === "https:" &&
+      process.env.MINDGRAPH_API_KEY
+    )
       headers.Authorization = "Bearer " + process.env.MINDGRAPH_API_KEY;
     const model = compatible ? process.env.MINDGRAPH_MODEL : "qwen3.5:9b";
     if (!model) return end(503);
@@ -120,6 +178,9 @@ createServer(async (req, res) => {
         body: JSON.stringify({
           model,
           stream: true,
+          ...(url === localCompat
+            ? { reasoning_effort: "none", max_tokens: 500 }
+            : {}),
           ...(compatible
             ? {}
             : { think: false, options: { num_ctx: 4096, num_predict: 500 } }),
@@ -137,7 +198,8 @@ createServer(async (req, res) => {
       let tail = "";
       const read = (line) => {
         line = line.trim().replace(/^data: */, "");
-        if (!line || line === "[DONE]" || line.startsWith(":")) return;
+        if (!line || line === "[DONE]" || /^(?:event:|id:|retry:|:)/.test(line))
+          return;
         const chunk = JSON.parse(line);
         if (chunk.error) throw Error();
         const token = compatible
@@ -163,6 +225,9 @@ createServer(async (req, res) => {
       body: JSON.stringify({
         model,
         stream: false,
+        ...(url === localCompat
+          ? { reasoning_effort: "none", max_tokens: 500 }
+          : {}),
         ...(compatible
           ? { response_format: { type: "json_object" } }
           : {
@@ -197,6 +262,7 @@ createServer(async (req, res) => {
         ],
       }),
     });
+    if (!response.ok) return end(502);
     const envelope = await response.json();
     const result = JSON.parse(
       (compatible ? envelope.choices[0] : envelope).message.content,

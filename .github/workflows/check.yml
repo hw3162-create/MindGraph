@@ -16,3 +16,35 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm run lint
       - run: npm test
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: docker compose up --build --detach --wait --wait-timeout 90
+      - run: npm run smoke
+      - if: always()
+        run: docker compose down
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
+      - run: npx playwright-core install --with-deps ${{ matrix.engine }}
+      - run: |
+          node server.mjs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry-connrefused --retry 5 http://127.0.0.1:5187/ -o /dev/null
+          node scripts/browser.cjs ${{ matrix.engine }}

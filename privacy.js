@@ -1,4 +1,5 @@
-let session = null,
+let writeFailed = false,
+  session = null,
   pending = Promise.resolve(),
   writing = 0,
   lockTimer,
@@ -14,6 +15,7 @@ function commitData() {
   if (temporary) return true;
   const raw = JSON.stringify(data);
   if (localStorage.getItem(storageKey) !== saved) {
+    writeFailed = true;
     alert("另一个窗口修改了记录。请先导出当前内容，再刷新核对。");
     return false;
   }
@@ -21,8 +23,10 @@ function commitData() {
     try {
       localStorage.setItem(storageKey, raw);
       saved = raw;
+      writeFailed = false;
       return true;
     } catch {
+      writeFailed = true;
       alert("容量不足，尚未保存。请导出当前内容。");
       return false;
     }
@@ -37,8 +41,10 @@ function commitData() {
       const text = JSON.stringify(blob);
       localStorage.setItem(space, text);
       saved = text;
+      writeFailed = false;
     })
     .catch(() => {
+      writeFailed = true;
       alert("加密保存失败。请立即导出备份，刷新前的修改可能丢失。");
     })
     .finally(() => writing--);
@@ -50,7 +56,8 @@ function save() {
   return true;
 }
 window.addEventListener("beforeunload", (e) => {
-  if (writing) {
+  $("#editor")?.flushDraft?.();
+  if (writing || writeFailed) {
     e.preventDefault();
     e.returnValue = "";
   }
@@ -58,21 +65,67 @@ window.addEventListener("beforeunload", (e) => {
 dlg.addEventListener("cancel", (e) => {
   if (!data) e.preventDefault();
 });
+dlg.addEventListener("close", () => {
+  if (!dlg.open) $("#editor")?.flushDraft?.();
+});
 function lock() {
+  if (!session || locked) return;
+  $("#editor")?.flushDraft?.();
   document.documentElement.classList.add("covered");
   locked = true;
   abortChat();
-  pending.then(() => location.reload());
+  pending.then(async () => {
+    if (!writeFailed) return location.reload();
+    // Don't reload over edits which have not reached storage.
+    const gate = document.createElement("dialog");
+    gate.style.visibility = "visible";
+    gate.innerHTML =
+      '<form><h2>已锁定 · 尚有未保存内容</h2><p>请解锁后导出备份，或下载当前密文。刷新可能丢失修改。</p><input required type="password" aria-label="本地口令" autocomplete="current-password"><button>解锁</button><button id="rescue" type="button">下载未保存密文</button><p role="status"></p></form>';
+    gate.oncancel = (e) => e.preventDefault();
+    document.body.append(gate);
+    gate.showModal();
+    const f = gate.querySelector("form");
+    f.onsubmit = (e) => e.preventDefault();
+    const blob = await Vault.seal(JSON.stringify(data), session);
+    gate.querySelector("#rescue").onclick = () =>
+      jsonFile(blob, "mindgraph-recovery");
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await Vault.open(
+          blob,
+          await Vault.derive(f.elements[0].value, blob.salt),
+        );
+        gate.close();
+        gate.remove();
+        locked = false;
+        document.documentElement.classList.remove("covered");
+        activity();
+        settings();
+      } catch {
+        f.querySelector("[role=status]").textContent = "口令错误，请重试。";
+      }
+    };
+  });
 }
 function activity() {
   clearTimeout(lockTimer);
-  if (session) lockTimer = setTimeout(lock, 300000);
+  if (session && !locked) lockTimer = setTimeout(lock, 300000);
 }
 for (const event of ["pointerdown", "keydown", "wheel", "input"])
   window.addEventListener(event, activity);
 function startSpace(
   value = localStorage.mgMode || (localStorage.mgDemo ? "demo" : "series"),
 ) {
+  if (locked) return;
+  if (temporary && value === "temporary") {
+    dlg.close();
+    return;
+  }
+  if (writeFailed) {
+    toast("存在未保存的修改，请先导出备份并刷新");
+    return;
+  }
   if (writing) {
     toast("正在加密，请稍后重试");
     return;
@@ -169,7 +222,7 @@ function settings() {
  <h3>模型权限 · 仅本次会话</h3>
  <p class="muted">默认离线。开启后可发送新日记、问题、节点名、命中摘录及统计。关闭记忆会停用日记检索。无痕模式也可手动调用模型。</p>
  <label><input id="aiSwitch" type="checkbox" ${ai ? "checked" : ""}> 允许模型分析</label>
- <select id="endpoint"><option value="ollama">本机 Ollama</option><option value="compatible">自配 OpenAI 兼容服务</option></select>
+ <select id="endpoint"><option value="ollama">本机 Ollama</option><option value="compatible" disabled>自配 OpenAI 兼容服务</option></select><p id="modelInfo" role="status" class="muted">正在检查本机配置…</p>
  <label><input type="checkbox" id="vector" ${useVectors ? "checked" : ""}> 允许本机嵌入模型读取可检索原文（每次最多 60 篇）</label>
  <label><input type="checkbox" ${data.noMemory ? "checked" : ""} onchange="data.noMemory=this.checked;save()"> 关闭长期记忆与统计摘要调用</label>
  <label><input type="checkbox" ${document.body.classList.contains("mask") ? "checked" : ""} onchange="document.body.classList.toggle('mask',this.checked)"> 遮罩图谱和正文（仅视觉）</label>
@@ -179,7 +232,36 @@ function settings() {
  <p class="muted">备份包含日记、草稿、记忆与已保存的对话。请在私人设备妥善保管。</p>
  <button onclick="Object.values(data.edits).forEach(v=>v.hidden=false);save();dlg.close()">恢复隐藏关联</button> <button onclick="eraseSpace()">清空当前空间</button>`,
   );
-  $("#endpoint").value = provider;
+  const endpointSelect = $("#endpoint"),
+    info = $("#modelInfo");
+  endpointSelect.value = provider;
+  let destination = null;
+  const availability = async () => {
+    try {
+      const res = await fetch("/providers", { cache: "no-store" });
+      destination = (await res.json()).compatible || null;
+      endpointSelect.options[1].disabled = !destination;
+      info.textContent = destination
+        ? "兼容服务目的地 · " + destination
+        : "未配置兼容服务";
+    } catch {
+      info.textContent = "无法读取本机配置";
+    }
+    if (ai && info.isConnected && (provider === "ollama" || useVectors)) {
+      try {
+        const state = await (await fetch("/status")).json();
+        if (ai)
+          info.textContent +=
+            " · Qwen " +
+            (state.ready ? "可用" : "未安装") +
+            " · 本地向量 " +
+            (state.vectors ? "可用" : "未安装");
+      } catch {
+        if (ai) info.textContent += " · 无法连接本机 Ollama";
+      }
+    }
+  };
+  availability();
   const consent = () => {
     abortChat();
     provider = $("#endpoint").value;
@@ -187,12 +269,14 @@ function settings() {
     if (
       ai &&
       provider === "compatible" &&
-      !confirm(
-        "自配服务可能位于云端。确认允许将请求内容发送到服务器配置的兼容端点？",
-      )
+      (!destination ||
+        !confirm(
+          "允许将请求内容发送至 " + destination + " 吗？此服务可能位于云端。",
+        ))
     )
       ai = $("#aiSwitch").checked = false;
-    useVectors = ai && $("#vector").checked;
+    useVectors = $("#vector").checked = ai && $("#vector").checked;
+    availability();
     inspectModel();
   };
   for (const id of ["#endpoint", "#aiSwitch", "#vector"])
@@ -234,6 +318,7 @@ function passwordPanel(action) {
         localStorage.setItem(storageKey, out);
         saved = out;
         session = key;
+        writeFailed = false;
         activity();
       }
       dlg.close();
@@ -259,6 +344,7 @@ function restorePanel() {
       const file = f.elements[0].files[0];
       if (file.size > 16000000) throw Error();
       let obj = JSON.parse(await file.text());
+      const wasEncrypted = !!obj.encrypted;
       if (obj.encrypted)
         obj = JSON.parse(
           await Vault.open(
@@ -267,9 +353,20 @@ function restorePanel() {
           ),
         );
       const next = Engine.migrate(obj);
-      box.innerHTML = `<p>${next.rows.length} 篇日记 · ${next.chats.length} 个对话 · ${next.memories.length} 条记忆</p><p>替换${temporary ? "临时空间" : demo ? "示例空间" : "我的空间"}。${session ? "保持加密。" : temporary ? "刷新后丢弃。" : "恢复后为明文。"}将先下载当前空间的回滚文件。</p><button>备份并替换</button>`;
+      box.innerHTML = `<p>${next.rows.length} 篇日记 · ${next.drafts.length} 份草稿 · ${next.chats.length} 个对话 · ${next.memories.length} 条记忆</p><p>替换${temporary ? "临时空间" : demo ? "示例空间" : "我的空间"}。${session ? "保持加密。" : temporary ? "刷新后丢弃。" : "恢复后为明文。"}将先下载当前空间的回滚文件。</p><button>备份并替换</button>`;
       box.querySelector("button").onclick = async () => {
-        if (!confirm("确认只替换当前空间？")) return;
+        if (writeFailed || writing) {
+          box.textContent = "存在未保存的修改，请先导出备份。";
+          return;
+        }
+        if (
+          !confirm(
+            wasEncrypted && !session && !temporary
+              ? "恢复后将以明文存储，确认继续？"
+              : "确认只替换当前空间？",
+          )
+        )
+          return;
         await pending;
         if (!box.isConnected || !dlg.open) return;
         try {

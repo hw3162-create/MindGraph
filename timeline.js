@@ -174,6 +174,29 @@ const Timeline = (() => {
     }
     return set;
   }
-  return { day, iso, series, graph, range, compare, neighborhood };
+  function calendar(rows, a, b) {
+    const start = day(a),
+      length = day(b) - start + 1;
+    if (!Number.isInteger(length) || length < 1) return [];
+    const width = length <= 91 ? 1 : length <= 637 ? 7 : Math.ceil(length / 91);
+    const groups = Array.from(
+      { length: Math.ceil(length / width) },
+      (_, i) => ({
+        from: iso(start + i * width),
+        to: iso(Math.min(day(b), start + (i + 1) * width - 1)),
+        width,
+        entries: [],
+        total: 0,
+      }),
+    );
+    for (const r of rows) {
+      if (r.date < a || r.date > b) continue;
+      const bin = groups[Math.floor((day(r.date) - start) / width)];
+      bin.total++;
+      if (r.tags.some((t) => t[1] === 0)) bin.entries.push(r);
+    }
+    return groups;
+  }
+  return { day, iso, series, graph, range, compare, neighborhood, calendar };
 })();
 if (typeof module !== "undefined") module.exports = Timeline;

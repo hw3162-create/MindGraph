@@ -206,6 +206,22 @@ const Engine = (() => {
       r.tags = [...tags];
     }
   }
+  function checkFields(r) {
+    for (const field of ["labels", "check"])
+      ensure(
+        r[field] == null ||
+          (Array.isArray(r[field]) &&
+            r[field].every((x) => typeof x === "string")),
+      );
+    ensure(r.body == null || typeof r.body === "string");
+    ensure(r.excluded == null || typeof r.excluded === "boolean");
+  }
+  function putDraft(d, item) {
+    d.drafts = [item, ...d.drafts.filter((x) => x.id !== item.id)];
+  }
+  function dropDraft(d, id) {
+    d.drafts = d.drafts.filter((x) => x.id !== id);
+  }
   function migrate(value) {
     const d = structuredClone(value);
     ensure(
@@ -216,9 +232,15 @@ const Engine = (() => {
         typeof d.edits === "object" &&
         !Array.isArray(d.edits),
     );
+    ensure(
+      d.priority == null ||
+        (Number.isFinite(d.priority) && d.priority >= 1 && d.priority <= 2),
+    );
+    ensure(d.noMemory == null || typeof d.noMemory === "boolean");
     const ids = new Set();
     for (const r of d.rows) {
       ensure(typeof r.text === "string" && dateOK(r.date));
+      checkFields(r);
       validateTags(r.tags, r.text, false);
       r.id ??= uid();
       ensure(typeof r.id === "string" && !ids.has(r.id));
@@ -234,6 +256,34 @@ const Engine = (() => {
             r.labels.every((s) => typeof s === "string")),
       );
       ensure(!r.updated || typeof r.updated === "string");
+    }
+    d.drafts ??= [];
+    ensure(Array.isArray(d.drafts));
+    if (d.draft) {
+      const { id, ...fields } = d.draft;
+      d.drafts.unshift({
+        ...fields,
+        id: uid(),
+        entryId: id === "new" ? null : id,
+        name: "原有草稿",
+      });
+      delete d.draft;
+    }
+    const draftIds = new Set();
+    for (const item of d.drafts) {
+      ensure(
+        typeof item.id === "string" &&
+          item.id &&
+          !draftIds.has(item.id) &&
+          (item.entryId === null || ids.has(item.entryId)) &&
+          typeof item.name === "string" &&
+          item.name.length <= 60 &&
+          typeof item.body === "string" &&
+          (!item.date || dateOK(item.date)) &&
+          (!item.time || /^\d\d:\d\d$/.test(item.time)),
+      );
+      checkFields(item);
+      draftIds.add(item.id);
     }
     for (const [k, v] of Object.entries(d.edits)) {
       const pair = JSON.parse(k);
@@ -311,6 +361,7 @@ const Engine = (() => {
         )
       )
         delete d.edits[k];
+    d.drafts = d.drafts.filter((x) => x.entryId !== id);
     if (d.draft?.id === id) delete d.draft;
   }
   function cosine(a, b) {
@@ -347,10 +398,18 @@ const Engine = (() => {
     checkRelation,
     proposals,
     applyAliases,
+    putDraft,
+    dropDraft,
     migrate,
     purge,
     cosine,
+
     allowed,
+    risk(q) {
+      return /自杀|不想活|结束(?:自己的|我的)?生命|伤害自己|自残|轻生|马上跳楼|想死|活不下去|killmyself|hurtmyself|endmylife|suicid|selfharm|wanttodie/i.test(
+        q.normalize("NFKC").replace(/[\s\p{P}\u200B-\u200D]/gu, ""),
+      );
+    },
     validCitations,
   };
 })();

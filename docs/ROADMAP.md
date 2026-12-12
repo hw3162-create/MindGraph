@@ -1,17 +1,17 @@
 # Implementation status
 
-| Phase | Current implementation | Next check |
+| Phase | RC2 implementation and checks | Remaining work |
 | --- | --- | --- |
-| 0 | Architecture review and regression tests | Continue separating browser state |
-| 1 | Responsive three-column workspace | Keyboard and screen-reader audit |
-| 2 | Force graph, clustering, focus and export | Large-graph rendering beyond 500 nodes |
-| 3 | Journal, drafts, review, import and calendar | Multiple named drafts |
-| 4 | Temporal graph and comparisons | Longer playback profiles |
-| 5 | Evidence spans, typed relations and reversible aliases | Independent semantic evaluation |
-| 6 | Two-hop retrieval, notes, optional vectors, exclusions | Real embedding model comparison |
-| 7 | Trends, coverage, weekly summaries and source drilldown | Longer-period aggregation |
-| 8 | Five chat modes, streaming and explicit history | Broader safety and usability review |
-| 9 | Lock, temporary space, encrypted recovery | External audit and storage stress tests |
-| 10 | GPL license, guides, CI configuration, Docker and release draft | Verify runners and container, then request release approval |
+| 0 | Pure draft, safety and calendar operations with regression tests | Reduce shared browser state further |
+| 1 | Graph keyboard navigation, focus retention and accessible labels | Manual screen-reader review |
+| 2 | Compact labels, eight category clusters and a 1,000-node profile | Dense graphs and frame time |
+| 3 | Named drafts, per-entry edits and migration | Usability with many drafts |
+| 4 | Multi-year ticks and a five-year playback profile | Test on physical mobile devices |
+| 5 | Additional hand-labelled Chinese fixtures | Independent human labels |
+| 6 | Actual local embedding comparison and grounded ranking | Larger multilingual evaluation |
+| 7 | Full-period buckets, denominators and drilldown | Compare custom time windows |
+| 8 | Local safety routing regression and compatible streaming | Broader independent safety review and remote interoperability |
+| 9 | Quota fault injection, protected recovery and browser tests | Independent audit and real device storage pressure |
+| 10 | Compose health check, browser jobs and release draft | Review checks and obtain owner approval before tagging |
 
 [Architecture](ARCHITECTURE.md) · [Technical debt](TECHNICAL_DEBT.md) · [Evaluation](EVALUATION.md)

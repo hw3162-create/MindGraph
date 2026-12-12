@@ -98,8 +98,8 @@ test("Vector ranking, zero vectors and citation bounds", () => {
       [],
       [],
       new Map([["one", 0.88]]),
-    )[0].row.id,
-    "one",
+    ).length,
+    0,
   );
   assert.ok(E.validCitations("来自 [1]", 1));
   assert.ok(!E.validCitations("[2]", 1));
@@ -123,3 +123,87 @@ test("Encrypted journal authenticates backup and rejects tampering and wrong key
 });
 test("Known vocabulary takes precedence over wrong model categories", () =>
   assert.deepEqual(E.resolve("散步", [["散步", 5]]), [["散步", 4]]));
+test("Upgrade a legacy draft, edit one of two and preserve the other", () => {
+  const d = E.migrate({
+    ...legacy(),
+    draft: { id: "new", body: "散步", date: "2026-11-22" },
+  });
+  const first = d.drafts[0];
+  assert.equal(first.entryId, null);
+  const second = {
+    id: E.uid(),
+    name: "考试",
+    entryId: d.rows[0].id,
+    body: "虚构",
+  };
+  E.putDraft(d, second);
+  E.putDraft(d, { ...first, name: "周末" });
+  assert.equal(d.drafts.length, 2);
+  assert.deepEqual(E.migrate(d), d);
+  E.purge(d, second.entryId);
+  assert.deepEqual(
+    d.drafts.map((x) => x.name),
+    ["周末"],
+  );
+  E.dropDraft(d, first.id);
+  assert.equal(d.drafts.length, 0);
+});
+test("Reject invalid weights, malformed drafts and orphaned edits", () => {
+  const d = { id: "a", name: "示例", body: "正文", entryId: null };
+  for (const extra of [
+    { priority: "2" },
+    { priority: 3 },
+    { drafts: [d, d] },
+    { drafts: [{ ...d, check: 5 }] },
+    { drafts: [{ ...d, entryId: "missing" }] },
+  ])
+    assert.throws(() => E.migrate({ ...legacy(), ...extra }));
+});
+test("Ten years of calendar data retains both endpoints, leap days and missing periods", () => {
+  const rows = ["2020-01-01", "2020-02-29", "2025-01-02", "2029-12-31"].map(
+    (date, i) => ({ date, tags: i === 2 ? [] : [["平静", 0]] }),
+  );
+  const bins = T.calendar(rows, rows[0].date, rows[3].date);
+  assert.ok(bins.length <= 91);
+  assert.equal(
+    bins.reduce((n, x) => n + x.total, 0),
+    4,
+  );
+  assert.equal(bins.flatMap((x) => x.entries).length, 3);
+  assert.equal(bins.at(-1).to, rows[3].date);
+  assert.equal(bins[0].from, rows[0].date);
+  assert.ok(bins.some((x) => !x.total));
+  for (let i = 1; i < bins.length; i++)
+    assert.equal(T.day(bins[i].from) - T.day(bins[i - 1].to), 1);
+});
+test("Local safety routing tolerates spacing and punctuation", () => {
+  for (const input of [
+    "想 伤害 自己",
+    "我不想活下去",
+    "SELF-HARM",
+    "end my life",
+    "Ｉ want to die",
+  ])
+    assert.ok(E.risk(input));
+  assert.ok(!E.risk("今天有点疲惫，想休息一下"));
+});
+test("Vector scores reorder matching records without adding unsupported ones", () => {
+  const rows = ["公园散步", "公园读书", "学校"].map((text, id) => ({
+    text,
+    id,
+    tags: [],
+  }));
+  assert.deepEqual(
+    M.retrieve(
+      "公园",
+      rows,
+      [],
+      [],
+      new Map([
+        [1, 0.8],
+        [2, 1],
+      ]),
+    ).map((h) => h.row.id),
+    [1, 0],
+  );
+});

@@ -136,7 +136,7 @@ function renderTime() {
   $("#ticks").innerHTML = [
     ...new Set([firstDay, Math.round((firstDay + lastDay) / 2), lastDay]),
   ]
-    .map((d) => "<span>" + iso(d).slice(5) + "</span>")
+    .map((d) => ("<span>" + span > 365 ? iso(d) : iso(d).slice(5) + "</span>"))
     .join("");
   $("#pageName").textContent = kind === "time" ? "时间演化" : "心理图谱";
   $("#network").classList.toggle("active", kind !== "time");
@@ -358,10 +358,11 @@ function inspectModel() {
     fetch("/status")
       .then((r) => r.json())
       .then((d) => {
-        if (ai) node.textContent = d.ready ? "本机 Qwen 可用" : "模型未就绪";
+        if (ai && provider === "ollama")
+          node.textContent = d.ready ? "本机 Qwen 可用" : "模型未就绪";
       })
       .catch(() => {
-        if (ai) node.textContent = "服务不可用";
+        if (ai && provider === "ollama") node.textContent = "服务不可用";
       });
 }
 function download(blob, name) {

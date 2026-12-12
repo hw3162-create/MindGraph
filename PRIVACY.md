@@ -5,11 +5,13 @@ MindGraph starts with AI off. No analytics, advertising, remote fonts or telemet
 | Action | Data sent | Destination |
 | --- | --- | --- |
 | Offline notes, calendar, graph, search | No model request | Browser storage or the temporary page |
-| Enable model analysis | Availability request | Local Node server and Ollama for local mode |
+| Enable model analysis | Availability request | Local Node server and Ollama for local mode or local vectors |
 | Review a new entry with analysis on | Entry text including optional check-in text | Selected model via the Node server |
 | Ask with recall on | Question, up to 180 node names for matching, up to four excerpts, path evidence, relevant notes and up to two prior turns | Selected model via the Node server |
 | Enable local vectors separately | Question and first 480 characters from up to 60 eligible entries | Local Ollama embedding endpoint |
 | Weekly or comparison reflection | Counts and node names | Selected model |
+
+Opening settings reads only the configured provider origin from the local server. It displays the destination before consent. The model check script uses an exact loopback exception at `http://127.0.0.1:11434/v1/chat/completions` without a key. The normal remote configuration requires HTTPS.
 
 A configured compatible provider can be remote. Selecting it requires explicit approval in settings. Operators choose the HTTPS endpoint, model and key through environment variables on the server. Provider retention policies apply. No remote model is necessary for offline use.
 

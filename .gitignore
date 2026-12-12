@@ -59,3 +59,6 @@
 !.github/ISSUE_TEMPLATE/feature.md
 !.github/PULL_REQUEST_TEMPLATE.md
 !scripts/check.cjs
+!scripts/smoke.cjs
+!scripts/browser.cjs
+!scripts/models.cjs

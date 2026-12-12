@@ -164,6 +164,7 @@ function edit(i, action) {
   save();
 }
 function modal(title, html) {
+  $("#editor")?.flushDraft?.();
   abortChat();
   stop();
   const active = {
