@@ -7,7 +7,7 @@ MindGraph starts with AI off. No analytics, advertising, remote fonts or telemet
 | Offline notes, calendar, graph, search | No model request | Browser storage or the temporary page |
 | Enable model analysis | Availability request | Local Node server and Ollama for local mode or local vectors |
 | Review a new entry with analysis on | Entry text including optional check-in text | Selected model via the Node server |
-| Ask with recall on | Question, up to 180 node names for matching, up to four excerpts, path evidence, relevant notes and up to two prior turns | Selected model via the Node server |
+| Ask with recall on | Question, up to 180 node names for matching, up to four excerpts, path evidence, relevant notes and up to two prior turns since opening this chat or changing its search range | Selected model via the Node server |
 | Enable local vectors separately | Question and first 480 characters from up to 60 eligible entries | Local Ollama embedding endpoint |
 | Weekly or comparison reflection | Counts and node names | Selected model |
 
@@ -25,6 +25,8 @@ The app offers reflection, not diagnosis or emergency response. Its brief crisis
 
 The interactive Pages site contains only 12 fictional entries. There is no journal upload or model endpoint in the demo. The hosting provider serves public assets. Personal entries belong in the local app. The language setting is kept in browser storage.
 
-Selecting import files copies their contents into a local draft. A new import defaults to excluded, including any text already in that draft. Check the text and exclusion before review. The weekly Mirror uses eligible sources only. Its optional AI question sends a count and topic labels to the selected provider. Exported Markdown is plaintext.
+The file picker previews entries in page memory. Confirming a selection creates a separate draft with retrieval and model analysis off. Existing drafts keep their own settings. Duplicate checks compare dates and whitespace-normalized text locally.
+
+The assistant starts with the current graph. The 7-day and 30-day ranges end on the latest eligible entry in the space and can extend beyond that graph. Prior messages remain visible when changing scope, but are omitted from subsequent requests. The vector shortlist balances topical matches, pinned entries and recent entries. The weekly Mirror uses eligible sources only. Its optional AI question sends a count and topic labels to the selected provider. Exported Markdown is plaintext.
 
 With BGE-M3 and local Qwen explicitly enabled, one additional eligible candidate excerpt of up to 480 characters may be checked by local Qwen. A matching quote shows text exists in that entry. It cannot prove relevance. This extra check is disabled for a remote chat provider.

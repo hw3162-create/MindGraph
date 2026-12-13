@@ -59,6 +59,28 @@ async function run(name) {
     await p.selectOption("#drafts", "1");
     assert.equal(await p.inputValue("#editor textarea"), "我在公园散步。");
     await p.click("#editor .primary");
+    await p.evaluate(() => {
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === "mgMine") {
+          Storage.prototype.setItem = write;
+          throw new DOMException("full", "QuotaExceededError");
+        }
+        return write.call(this, k, v);
+      };
+    });
+    await p.click("#review .primary");
+    await p.waitForFunction(() =>
+      document.querySelector("#review p")?.textContent.includes("重试"),
+    );
+    assert.deepEqual(
+      await p.evaluate(() => [
+        data.rows.length,
+        data.drafts.length,
+        JSON.parse(localStorage.mgMine).rows.length,
+      ]),
+      [0, 2, 0],
+    );
     await p.click("#review .primary");
     await p.waitForFunction(
       () => !dlg.open && data.drafts.length === 1 && data.rows.length === 1,
@@ -70,6 +92,28 @@ async function run(name) {
     await p.click("form .primary");
     await p.waitForFunction(
       () => !dlg.open && JSON.parse(localStorage.mgMine).encrypted === 2,
+    );
+    await p.evaluate(() => compose());
+    await p.click("#editor .primary");
+    await p.waitForSelector("#review");
+    await p.evaluate(async () => {
+      await pending;
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === "mgMine") {
+          Storage.prototype.setItem = write;
+          throw new DOMException("full", "QuotaExceededError");
+        }
+        return write.call(this, k, v);
+      };
+    });
+    await p.click("#review .primary");
+    await p.waitForFunction(() =>
+      document.querySelector("#review p")?.textContent.includes("重试"),
+    );
+    assert.deepEqual(
+      await p.evaluate(() => [data.rows.length, data.drafts.length]),
+      [1, 1],
     );
     const encrypted = await p.evaluate(() => localStorage.mgMine);
     assert.ok(!encrypted.includes("散步"));
@@ -87,6 +131,19 @@ async function run(name) {
       buffer: Buffer.from(encrypted),
     });
     await p.fill("form input[type=password]", pass);
+    await p.click("form button");
+    await p.waitForSelector("#preview button");
+    await p.fill("form input[type=password]", "different");
+    assert.equal(await p.locator("#preview button").count(), 0);
+    await p.fill("form input[type=password]", pass);
+    await p.click("form button");
+    await p.waitForSelector("#preview button");
+    await p.setInputFiles("form input[type=file]", {
+      name: "reselected.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(encrypted),
+    });
+    assert.equal(await p.locator("#preview button").count(), 0);
     await p.click("form button");
     await p.click("#preview button");
     await p.waitForFunction(

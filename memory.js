@@ -9,6 +9,60 @@ const Memory = (() => {
     ["开会", "会议", "例会"],
     ["失眠", "睡不着", "难以入睡"],
   ];
+  function scope(eligible, visible, range) {
+    const rows = eligible.filter((r) => !r.excluded);
+    if (range === "all") return rows;
+    if (range === "pinned") return rows.filter((r) => r.pinned);
+    if (range === "7" || range === "30") {
+      const last = rows.reduce(
+        (end, r) => Math.max(end, Date.parse(r.date)),
+        -Infinity,
+      );
+      return rows.filter(
+        (r) => last - Date.parse(r.date) < Number(range) * 86400000,
+      );
+    }
+    const ids = new Set(visible.map((r) => r.id));
+    return rows.filter((r) => ids.has(r.id));
+  }
+  function bigrams(question) {
+    return [
+      ...new Set(
+        [...question.matchAll(/(?=([\p{L}\p{N}]{2}))/gu)].map((m) => m[1]),
+      ),
+    ];
+  }
+  // Balance topical hits, pinned memories and recency within the local vector budget.
+  function vectorPool(question, rows, suggestions = []) {
+    const eligible = rows.filter((r) => !r.excluded);
+    if (eligible.length <= 60) return eligible;
+    const tokens = new Set(bigrams(question));
+    const related = new Set(suggestions);
+    for (const group of synonyms)
+      if (group.some((t) => question.includes(t)))
+        group.forEach((t) => related.add(t));
+    const recent = eligible.sort((a, b) => b.date.localeCompare(a.date));
+    const scored = recent
+      .map((row) => {
+        const match = row.tags.some(
+          ([label]) => question.includes(label) || related.has(label),
+        );
+        const overlap = bigrams(row.text.slice(0, 480)).filter((t) =>
+          tokens.has(t),
+        ).length;
+        return { row, score: (match ? 5 : 0) + Math.min(4, overlap) };
+      })
+      .filter((x) => x.score)
+      .sort((a, b) => b.score - a.score);
+    const pool = new Set(scored.slice(0, 36).map((x) => x.row));
+    for (const row of recent.filter((r) => r.pinned).slice(0, 12))
+      pool.add(row);
+    for (const row of recent) {
+      if (pool.size === 60) break;
+      pool.add(row);
+    }
+    return [...pool];
+  }
   function retrieve(
     question,
     rows,
@@ -64,11 +118,7 @@ const Memory = (() => {
         }
       }
     }
-    const tokens = [
-      ...new Set(
-        [...question.matchAll(/(?=([\p{L}\p{N}]{2}))/gu)].map((m) => m[1]),
-      ),
-    ];
+    const tokens = bigrams(question);
     const ranked = rows
       .map((row, id) => {
         const hits = row.tags
@@ -140,6 +190,6 @@ const Memory = (() => {
       ...hits.filter((h) => h.row.id !== id),
     ].slice(0, 4);
   }
-  return { retrieve, corroborate };
+  return { retrieve, corroborate, scope, vectorPool };
 })();
 if (typeof module !== "undefined") module.exports = Memory;

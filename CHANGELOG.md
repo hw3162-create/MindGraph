@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.4
+
+- Preview imports in pages, flag possible duplicates and isolate selected entries in their own excluded draft. A broken file no longer blocks other files.
+- Keep the review and draft intact on a failed journal write. Changing the backup file or password clears the restore preview.
+- Scope assistant retrieval to the current graph, 7 or 30 days, pinned entries or the entire journal. Reset model context on scope changes and include older relevant sources in the vector shortlist.
+
 ## 1.0.0-rc.3
 
 - Added desktop launchers, portable build jobs, an interactive bilingual Pages demo and a guided tour.

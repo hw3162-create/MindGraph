@@ -475,3 +475,74 @@ footer #ticks {
 body.slim .brand {
   padding-left: 0;
 }
+#entriesPreview {
+  margin-block: 14px;
+  border-block: 1px solid var(--stroke);
+}
+#entriesPreview label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 8px;
+  margin: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+#entriesPreview label + label {
+  border-top: 1px solid var(--stroke);
+}
+#entriesPreview label:has(:checked) {
+  background: var(--soft);
+}
+#entriesPreview label:has(:disabled) {
+  cursor: default;
+  color: var(--muted);
+}
+#entriesPreview small {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--muted);
+}
+#entriesPreview input {
+  flex: none;
+  accent-color: var(--accent);
+}
+#importPanel .bar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#searchRange {
+  display: flex;
+  gap: 6px 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--soft);
+  border-radius: 12px;
+  margin: 10px 0;
+}
+#searchRange label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: 13px;
+}
+#searchRange select {
+  width: auto;
+  max-width: 100%;
+}
+#rangeInfo {
+  color: var(--muted);
+}
+
+#importErrors {
+  background: var(--base);
+  padding: 10px;
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+}

@@ -51,11 +51,35 @@ async function check(engine) {
       startSpace("temporary");
       compose();
     });
-    await p.setInputFiles("#editor input[type=file]", {
+    await p.fill("#editor textarea", "虚构的原稿");
+    const sample = {
       name: "fiction.md",
       mimeType: "text/markdown",
       buffer: Buffer.from("---\ndate: 2026-01-18\n---\n散步"),
-    });
+    };
+    await p.setInputFiles("#editor input[type=file]", sample);
+    await p.click("#cancelImport");
+    assert.equal(await p.inputValue("#editor textarea"), "虚构的原稿");
+    assert.equal(await p.isChecked("#editor [name=skip]"), false);
+    await p.setInputFiles("#editor input[type=file]", [
+      sample,
+      { ...sample, name: "broken.json" },
+      { ...sample, name: "duplicate.md" },
+      { ...sample, name: "long.md", buffer: Buffer.from("x".repeat(6001)) },
+    ]);
+    await p.waitForSelector("#importPanel");
+    assert.equal(await p.locator("#entriesPreview :checked").count(), 1);
+    assert.equal(await p.locator("#entriesPreview :disabled").count(), 1);
+    assert.equal(await p.evaluate(() => data.drafts.length), 1);
+    assert.ok((await p.textContent("#importErrors")).includes("broken.json"));
+    await snap("import");
+    await p.setViewportSize({ width: 375, height: 750 });
+    assert.ok(await p.evaluate(() => dlg.scrollWidth <= dlg.clientWidth + 1));
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.click("#clearImport");
+    assert.ok(await p.isDisabled("#applyImport"));
+    await p.click("#uniqueOnly");
+    await p.click("#applyImport");
     await p.waitForFunction(() =>
       document.querySelector("#editor textarea").value.includes("2026-01-18"),
     );
@@ -65,7 +89,65 @@ async function check(engine) {
     await p.waitForFunction(
       () => data.rows[0]?.excluded && data.rows[0].date === "2026-01-18",
     );
+    assert.deepEqual(
+      await p.evaluate(() => [data.rows.length, data.drafts[0].body]),
+      [1, "虚构的原稿"],
+    );
+    const requests = [];
+    await p.route(origin + "analyze", (r) =>
+      r.fulfill({ json: { matches: [] } }),
+    );
+    await p.route(origin + "conversation", (r) => {
+      requests.push(r.request().postDataJSON());
+      return r.fulfill({ body: "虚构答复 [1]", contentType: "text/plain" });
+    });
     await p.evaluate(() => {
+      data.rows.push(
+        {
+          id: "old",
+          date: "2026-01-01",
+          text: "旧日散步",
+          tags: [["散步", 4]],
+        },
+        {
+          id: "new",
+          date: "2026-02-18",
+          text: "今天散步",
+          tags: [["散步", 4]],
+          pinned: true,
+        },
+      );
+      ai = true;
+      initPeriod();
+      build();
+      ask();
+    });
+    await p.selectOption("#scopeChat", "all");
+    assert.equal(await p.textContent("#scopeCount"), "2");
+    const send = async (n) => {
+      await p.fill(".talk textarea", "散步");
+      await p.click(".talk .primary");
+      await p.waitForFunction(
+        (count) => document.querySelectorAll("[data-turn]").length === count,
+        n,
+      );
+    };
+    await send(1);
+    assert.equal(requests[0].rows.length, 2);
+    await send(2);
+    assert.equal(requests[1].previous.length, 1);
+    await p.selectOption("#scopeChat", "7");
+    assert.equal(await p.textContent("#scopeCount"), "1");
+    await send(3);
+    assert.deepEqual(requests[2].previous, []);
+    assert.deepEqual(
+      requests[2].rows.map((x) => x.text),
+      ["今天散步"],
+    );
+    await snap("scope");
+    await p.evaluate(() => {
+      ai = false;
+      dlg.close();
       data.rows = Array.from({ length: 1000 }, (_, i) => ({
         date: "2026-01-01",
         text: "虚构",

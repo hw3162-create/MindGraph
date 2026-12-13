@@ -23,8 +23,7 @@ async function model(payload, signal) {
   if (!res.ok) throw Error("模型不可用");
   return res.json();
 }
-async function recall(q, signal) {
-  const pool = Engine.allowed(data, shown);
+async function recall(q, signal, pool = Engine.allowed(data, shown)) {
   const rows = /上一次|最近一次/.test(q)
       ? pool.slice().sort((a, b) => b.date.localeCompare(a.date))
       : pool,
@@ -43,7 +42,7 @@ async function recall(q, signal) {
       }
     if (useVectors && !signal.aborted)
       try {
-        const part = rows.slice(0, 60),
+        const part = Memory.vectorPool(q, rows, matches),
           res = await fetch("/vectors", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -221,7 +220,10 @@ function ask(chatIndex = -1) {
        `<button onclick="ask(${i})">${c.star ? "★ " : ""}${esc(c.title)}</button>`,
    )
    .join("")}</div>
- <div class="talk"><div class="row"><select id="modeChat">${modes.map((t) => `<option>${t}</option>`).join("")}</select><small>${ai ? (provider === "ollama" ? "本机模型" : "自配端点") : "离线检索"} · ${data.noMemory ? "记忆已关" : "当前时段"}</small></div>
+ <div class="talk"><div class="row"><select id="modeChat">${modes.map((t) => `<option>${t}</option>`).join("")}</select><small>${ai ? (provider === "ollama" ? "本机模型" : "自配端点") : "离线检索"} · ${data.noMemory ? tr("记忆已关", "Memory off") : tr("可查日记", "Eligible entries")} <span id="scopeCount"></span></small></div>
+ <div id="searchRange" ${data.noMemory ? "hidden" : ""}><label>${tr("检索范围", "Search in")} <select id="scopeChat">
+ <option value="visible">${tr("当前图谱", "Current graph")}</option><option value="7">${tr("最近 7 天", "Last 7 days")}</option><option value="30">${tr("最近 30 天", "Last 30 days")}</option><option value="pinned">${tr("仅重点日记", "Pinned only")}</option><option value="all">${tr("全部日记", "All entries")}</option></select></label>
+ <small id="rangeInfo"></small></div>
  <div id="turns"></div><div id="live" class="prose" aria-live="polite"></div>
  <form><textarea maxlength="600" rows="3" required placeholder="想从哪段经历开始？"></textarea><div class="actions"><button class="primary">发送</button><button type="button" id="halt" disabled>停止</button><button type="button" id="retry">重新生成</button></div></form>
  <div class="actions"><button id="persist">保存对话</button><button id="fav">${chat.star ? "取消收藏" : "收藏对话"}</button><button id="forget">删除对话</button><button id="keep">保存为反思</button></div>
@@ -231,7 +233,25 @@ function ask(chatIndex = -1) {
   const f = $("form"),
     out = $("#live"),
     basis = $("#basis"),
-    turns = $("#turns");
+    turns = $("#turns"),
+    scope = $("#scopeChat");
+  const scopedRows = () =>
+    Memory.scope(Engine.allowed(data, data.rows), shown, scope.value);
+  const context = new Set();
+  function updateScope() {
+    context.clear();
+    const rows = scopedRows();
+    $("#scopeCount").textContent = data.noMemory ? "" : String(rows.length);
+    const days = scope.value === "7" || scope.value === "30";
+    const latest = rows.reduce((end, r) => (r.date > end ? r.date : end), "");
+    $("#rangeInfo").textContent =
+      days && latest
+        ? tr("截至 ", "Through ") + latest
+        : tr("已排除受限日记", "Excluded entries stay private");
+    basis.replaceChildren();
+  }
+  scope.onchange = updateScope;
+  updateScope();
   const render = () => {
     turns.innerHTML = chat.turns
       .map(
@@ -272,7 +292,10 @@ function ask(chatIndex = -1) {
     $("#halt").disabled = false;
     out.textContent = "正在检索…";
     try {
-      const hits = await recall(q, signal);
+      scope.disabled = true;
+      const rows = scopedRows(),
+        eligible = new Set(rows.map((r) => r.id));
+      const hits = await recall(q, signal, rows);
       signal.throwIfAborted();
       const t = {
         q,
@@ -316,6 +339,10 @@ function ask(chatIndex = -1) {
             ? []
             : chat.turns
                 .slice(retry ? -3 : -2, retry ? -1 : undefined)
+                .filter(
+                  (x) =>
+                    context.has(x) && x.sources.every((id) => eligible.has(id)),
+                )
                 .map((x) => [x.q, x.a.slice(0, 300)]),
           rows: hits.map((h, i) => {
             const at = Math.max(0, h.row.text.indexOf(h.path.at(-1)) - 150);
@@ -350,7 +377,8 @@ function ask(chatIndex = -1) {
         }
       } else t.a = offline();
       if (!dlg.open || !out.isConnected || signal.aborted) return;
-      if (retry) chat.turns.pop();
+      if (retry) context.delete(chat.turns.pop());
+      context.add(t);
       chat.turns.push(t);
       chat.title = chat.turns[0].q.slice(0, 18);
       out.textContent = "";
@@ -361,6 +389,7 @@ function ask(chatIndex = -1) {
     } finally {
       if (request === controller) request = null;
       if (f.isConnected) {
+        scope.disabled = false;
         f.querySelector(".primary").disabled = false;
         f.querySelector("#halt").disabled = true;
       }

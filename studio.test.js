@@ -296,3 +296,71 @@ test("Latest occurrence and literal matches stay ahead of embedding candidates",
       hits,
     );
 });
+test("Preview detects duplicates across journals, drafts and files without mutating them", () => {
+  const date = "2026-01-07";
+  const d = {
+    rows: [{ date, text: "散步  回家" }],
+    drafts: [{ date, body: "@2026-01-06\n睡眠\n---\n画画" }],
+  };
+  const before = structuredClone(d);
+  const items = E.planImport(
+    [
+      "散步\n回家",
+      "@2026-01-06\n睡眠",
+      "画画",
+      "@2026-01-08\n画画\r\n---\r\n跑步",
+      "跑步",
+      " ",
+      "x".repeat(6001),
+    ],
+    d,
+    date,
+  );
+  assert.deepEqual(
+    items.filter((x) => x.selected).map((x) => [x.date, x.body]),
+    [
+      ["2026-01-08", "画画"],
+      [date, "跑步"],
+    ],
+  );
+  assert.equal(items.filter((x) => x.duplicate).length, 4);
+  assert.equal(items.filter((x) => x.invalid).length, 2);
+  assert.deepEqual(d, before);
+});
+test("Scope is anchored to the latest eligible date, including both endpoints", () => {
+  const rows = [
+    "2026-02-01",
+    "2026-01-26",
+    "2026-01-25",
+    "2026-01-03",
+    "2026-01-02",
+    "2026-05-30",
+  ].map((date, id) => ({ id, date, pinned: id > 3, excluded: id === 5 }));
+  const get = (range) =>
+    M.scope(rows, rows.slice(1, 3), range).map((r) => r.id);
+  assert.deepEqual(get("7"), [0, 1]);
+  assert.deepEqual(get("30"), [0, 1, 2, 3]);
+  assert.deepEqual(get("pinned"), [4]);
+  assert.deepEqual(get("visible"), [1, 2]);
+  assert.deepEqual(get("all"), [0, 1, 2, 3, 4]);
+  assert.deepEqual(
+    M.scope(E.allowed({ noMemory: true }, rows), rows, "all"),
+    [],
+  );
+});
+test("Long journals retain older matching and pinned sources within the 60-vector budget", () => {
+  const rows = Array.from({ length: 110 }, (_, id) => ({
+    id,
+    date: new Date(Date.UTC(2026, 0, 1 + id)).toISOString().slice(0, 10),
+    tags: id === 2 ? [["散步", 4]] : [],
+    text: id === 3 ? "出门赏花" : "虚构",
+    pinned: id <= 1,
+    excluded: id === 0,
+  }));
+  const ids = M.vectorPool("哪次出去走走和赏花", rows).map((r) => r.id);
+  assert.equal(new Set(ids).size, 60);
+  assert.equal(ids.length, 60);
+  assert.ok([1, 2, 3, 109].every((id) => ids.includes(id)));
+  assert.ok(!ids.includes(0));
+  assert.equal(rows[0].id, 0);
+});

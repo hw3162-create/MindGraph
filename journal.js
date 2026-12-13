@@ -169,7 +169,8 @@ function compose(entry, draftId) {
   }
   function count(s) {
     $("#counter").textContent = field("text").value.length + " 字 · " + s;
-    $("#markdown").innerHTML = md(field("text").value);
+    if (!$("#markdown").hidden)
+      $("#markdown").innerHTML = md(field("text").value);
   }
   count(draft ? "已恢复草稿" : "自动保存草稿");
   let timer,
@@ -222,13 +223,16 @@ function compose(entry, draftId) {
       compose(null, next);
     };
   }
-  f.oninput = () => {
+  f.oninput = (event) => {
+    if (event.target.type === "file") return;
     dirty = true;
     count("编辑中");
     clearTimeout(timer);
     timer = setTimeout(flush, 350);
   };
-  f.onchange = f.flushDraft;
+  f.onchange = (event) => {
+    if (event.target.type !== "file") f.flushDraft();
+  };
   $("#discard").onclick = () => {
     clearTimeout(timer);
     dirty = false;
@@ -239,35 +243,56 @@ function compose(entry, draftId) {
   $("#previewMd").onclick = () => {
     $("#markdown").hidden = !$("#markdown").hidden;
     field("text").hidden = !$("#markdown").hidden;
+    if (field("text").hidden)
+      $("#markdown").innerHTML = md(field("text").value);
   };
   const file = f.querySelector("[type=file]");
   if (file)
-    file.onchange = async (e) => {
-      const files = [...file.files];
-      if (files.reduce((n, x) => n + x.size, 0) > 3000000)
-        return alert("请分批导入");
-      let chunks;
-      try {
-        chunks = (
-          await Promise.all(
-            files.map(async (x) => Studio.fromFile(x.name, await x.text())),
-          )
-        ).flat();
-        if (!chunks.length) return;
-      } catch {
-        if (f.isConnected)
-          f.querySelector("p").textContent =
-            "文件格式不支持或内容不完整，未修改草稿。";
+    file.onchange = async () => {
+      const files = [...file.files],
+        msg = f.querySelector("p");
+      file.value = "";
+      if (!files.length) return;
+      if (files.reduce((n, x) => n + x.size, 0) > 3000000) {
+        msg.textContent = tr(
+          "总计超过 3 MB，请分批选择。",
+          "Select up to 3 MB at a time.",
+        );
         return;
       }
-      if (f.isConnected && dlg.open) {
-        field("skip").checked = true;
-        f.querySelector("p").textContent =
-          "已载入 " + chunks.length + " 段文字，请检查内容和日期后再核对节点。";
-        field("text").value = [field("text").value, ...chunks]
-          .filter(Boolean)
-          .join("\n---\n");
-        flush();
+      f.flushDraft();
+      const date = field("date").value || today();
+      const controls = f.previousElementSibling;
+      f.inert = controls.inert = true;
+      msg.textContent = tr("正在读取…", "Reading…");
+      try {
+        const parsed = await Promise.allSettled(
+          files.map(async (x) => Studio.fromFile(x.name, await x.text())),
+        );
+        const chunks = parsed.flatMap((x) =>
+          x.status === "fulfilled" ? x.value : [],
+        );
+        const errors = files
+          .filter((_, i) => parsed[i].status === "rejected")
+          .map((x) => x.name);
+        if (!f.isConnected || !dlg.open || locked) return;
+        msg.textContent = "";
+        if (!chunks.length) throw Error();
+        previewImport(
+          f,
+          controls,
+          Engine.planImport(chunks, data, date),
+          date,
+          field("time").value,
+          errors,
+        );
+      } catch {
+        msg.textContent = tr(
+          "请检查文件格式和内容。草稿未改动。",
+          "Check file format and content. Your draft is unchanged.",
+        );
+      } finally {
+        f.inert = controls.inert = false;
       }
     };
   f.onsubmit = async (e) => {
@@ -277,16 +302,13 @@ function compose(entry, draftId) {
       submit = f.querySelector(".primary"),
       msg = f.querySelector("p");
     submit.disabled = true;
+    f.inert = true;
+    if (!entry) f.previousElementSibling.inert = true;
     try {
       const drafts = [],
-        parts = entry ? [d.body] : d.body.split(/\n---\r?\n/);
-      for (const part of parts) {
+        parts = entry ? [d] : Engine.splitDraft(d.body, d.date);
+      for (const { body, date } of parts) {
         if (!dlg.open || !f.isConnected) return;
-        const prefix = !entry && part.match(/^@(\d{4}-\d\d-\d\d)\r?\n/);
-        const body =
-          prefix && Engine.dateOK(prefix[1])
-            ? part.slice(prefix[0].length)
-            : part;
         const text = [
           body,
           ...d.check.map((v, i) => (v ? checks[i] + "：" + v : "")),
@@ -301,7 +323,7 @@ function compose(entry, draftId) {
           ...d,
           body,
           text,
-          date: prefix && Engine.dateOK(prefix[1]) ? prefix[1] : d.date,
+          date,
           id: entry ? entry.id : Engine.uid(),
           updated: new Date().toISOString(),
           source: "词表",
@@ -332,8 +354,102 @@ function compose(entry, draftId) {
       msg.textContent = err.message;
     } finally {
       submit.disabled = false;
+      f.inert = false;
+      if (!entry && f.isConnected) f.previousElementSibling.inert = false;
     }
   };
+}
+function previewImport(form, controls, items, date, time, errors) {
+  const panel = document.createElement("section"),
+    size = 6;
+  panel.id = "importPanel";
+  controls.hidden = form.hidden = true;
+  form.before(panel);
+  const duplicates = items.filter((x) => x.duplicate).length,
+    invalid = items.filter((x) => x.invalid).length;
+  const pages = Math.ceil(items.length / size);
+  let page = 0;
+  panel.innerHTML = `<h3>${tr("导入预览", "Import preview")} · ${items.length}</h3>
+  ${errors.length ? `<details id="importErrors"><summary>${tr("已跳过文件", "Skipped files")} · ${errors.length}</summary>${tr("请检查格式和内容。", "Check file format and content.")}<br>${errors.map(esc).join("<br>")}</details>` : ""}
+  <small>${tr("疑似重复", "Possible duplicates")} ${duplicates} · ${tr("无法导入", "Invalid")} ${invalid} · ${tr("同日同文默认跳过，可手动勾选。", "Same date and text are skipped unless selected.")}</small>
+  <div class="actions"><button id="uniqueOnly">${tr("选择全部新内容", "Select new entries")}</button><button id="clearImport">${tr("清空选择", "Clear selection")}</button></div>
+  <div id="entriesPreview"></div>
+  <div class="bar" ${pages <= 1 ? "hidden" : ""}><button id="prevBatch">${tr("上一页", "Previous")}</button><small id="batchPage"></small><button id="nextBatch">${tr("下一页", "Next")}</button></div>
+  <p>${tr("选中内容会单独存为新草稿，默认不参与模型分析和检索。", "Creates a separate draft excluded from model analysis and retrieval by default.")}</p>
+  <div class="bar"><button id="cancelImport">${tr("取消", "Cancel")}</button><button class="primary" id="applyImport"></button></div>`;
+  const apply = $("#applyImport"),
+    list = $("#entriesPreview");
+  function update() {
+    const count = items.filter((x) => x.selected).length;
+    apply.disabled = !count;
+    apply.textContent = tr("新建草稿", "Create draft") + " · " + count;
+  }
+  function renderPage() {
+    const start = page * size;
+    list.innerHTML = items
+      .slice(start, start + size)
+      .map(
+        (x, i) =>
+          `<label><input type="checkbox" data-index="${start + i}" ${x.selected ? "checked" : ""} ${x.invalid ? "disabled" : ""}><span><small>${esc(x.date)} · ${x.body.length} ${tr("字", "chars")} ${x.invalid ? tr("· 需 1–6000 字及有效日期", "· Check length (1–6000) and date") : x.duplicate ? tr("· 疑似重复", "· Possible duplicate") : ""}</small><span>${esc(x.body.slice(0, 90))}${x.body.length > 90 ? "…" : ""}</span></span></label>`,
+      )
+      .join("");
+    $("#batchPage").textContent = page + 1 + " / " + pages;
+    $("#prevBatch").disabled = page === 0;
+    $("#nextBatch").disabled = page >= pages - 1;
+    update();
+  }
+  list.onchange = ({ target }) => {
+    items[target.dataset.index].selected = target.checked;
+    update();
+  };
+  $("#uniqueOnly").onclick = () => {
+    items.forEach((x) => (x.selected = !x.duplicate && !x.invalid));
+    renderPage();
+  };
+  $("#clearImport").onclick = () => {
+    items.forEach((x) => (x.selected = false));
+    renderPage();
+  };
+  $("#prevBatch").onclick = () => {
+    page--;
+    renderPage();
+  };
+  $("#nextBatch").onclick = () => {
+    page++;
+    renderPage();
+  };
+  $("#cancelImport").onclick = () => {
+    panel.remove();
+    form.hidden = controls.hidden = false;
+    form.querySelector("[type=file]").focus();
+  };
+  apply.onclick = () => {
+    if (locked || !dlg.open || !form.isConnected) return;
+    const selected = items.filter((x) => x.selected && !x.invalid);
+    if (!selected.length) return;
+    const id = Engine.uid();
+    Engine.putDraft(data, {
+      id,
+      entryId: null,
+      date,
+      time,
+      name: tr("导入", "Import") + " · " + selected.length,
+      labels: [],
+      check: [],
+      excluded: true,
+      body: selected.map((x) => "@" + x.date + "\n" + x.body).join("\n---\n"),
+    });
+    const ok = commitData();
+    compose(null, id);
+    if (!ok)
+      $("#editor p").textContent = tr(
+        "暂存失败，请先备份。",
+        "Draft not saved. Back up first.",
+      );
+  };
+  renderPage();
+  dlg.scrollTop = 0;
+  $("#uniqueOnly").focus();
 }
 function reviewEntries(rows, entry, draftId) {
   modal(
@@ -341,8 +457,11 @@ function reviewEntries(rows, entry, draftId) {
     `<p>每行填写「名称 分类」，也可以留空。请核对原文，删除不贴切的推测。</p><small>${types.join(" / ")}</small><form id="review">${rows.map((r, i) => `<div class="box">${r.date} · ${esc(r.source)}<br>${esc(r.text)}</div><textarea rows="4" data-n="${i}">${esc(r.tags.map(([n, t]) => n + " " + types[t]).join("\n"))}</textarea>${r.relations.map((l, j) => `<label><input type="checkbox" data-rel="${i}-${j}"> 确认候选关系 ${l.kind} · ${esc(l.quote)}</label>`).join("")}`).join("")}<button type="button">返回编辑</button> <button class="primary">确认保存</button><p role="status"></p></form>`,
   );
   $("#review button").onclick = () => compose(entry, draftId);
-  $("#review").onsubmit = (e) => {
+  const review = $("#review");
+  review.onsubmit = async (e) => {
     e.preventDefault();
+    if (review.inert) return;
+    let saving = false;
     try {
       const next = rows.map((r, i) => {
         const tags = $('[data-n="' + i + '"]')
@@ -368,27 +487,36 @@ function reviewEntries(rows, entry, draftId) {
           });
         return n;
       });
+      const candidate = structuredClone(data);
       if (entry) {
         if (!confirm("更新原文并清理引用它的已保存对话和派生记忆？")) return;
-        data.rows[data.rows.indexOf(entry)] = next[0];
-        Engine.purge(data, entry.id);
-      } else data.rows.unshift(...next);
-      Engine.applyAliases(data);
-      Engine.dropDraft(data, draftId);
+        const i = candidate.rows.findIndex((r) => r.id === entry.id);
+        if (i < 0) throw Error("找不到原文");
+        candidate.rows[i] = next[0];
+        Engine.purge(candidate, entry.id);
+      } else candidate.rows = next.concat(candidate.rows);
+      Engine.applyAliases(candidate);
+      Engine.dropDraft(candidate, draftId);
+      saving = true;
+      review.inert = true;
+      review.querySelector("p").textContent = tr("保存中…", "Saving…");
+      if (!(await storeReview(candidate, review))) return;
       initPeriod();
       comparison = null;
-      if (save()) {
-        dlg.close();
-        const notify = () => {
-          if (!writeFailed)
-            toast((temporary ? "已暂存 " : "已保存 ") + next.length + " 篇");
-        };
-        if (session) pending.then(notify);
-        else notify();
-      }
+      build();
+      dlg.close();
+      toast((temporary ? "已暂存 " : "已保存 ") + next.length + " 篇");
     } catch (err) {
-      $("#review p").textContent =
-        err.message + "，请检查重复标签、类别与原文。";
+      review.querySelector("p").textContent = saving
+        ? err.name === "Error"
+          ? err.message
+          : tr(
+              "保存失败，草稿已保留。请检查存储空间后重试。",
+              "Save failed. Draft retained. Check storage and retry.",
+            )
+        : err.message + "，请检查重复标签、类别与原文。";
+    } finally {
+      review.inert = false;
     }
   };
 }

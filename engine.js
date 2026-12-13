@@ -216,6 +216,41 @@ const Engine = (() => {
     ensure(r.body == null || typeof r.body === "string");
     ensure(r.excluded == null || typeof r.excluded === "boolean");
   }
+  function splitDraft(body, date) {
+    return body
+      .replace(/\r\n?/g, "\n")
+      .split(/\n---\n/)
+      .map((part) => {
+        const prefix = part.match(/^@(\d{4}-\d\d-\d\d)\n/);
+        return prefix && dateOK(prefix[1])
+          ? { date: prefix[1], body: part.slice(prefix[0].length) }
+          : { date, body: part };
+      });
+  }
+  function planImport(chunks, d, date) {
+    const seen = new Set();
+    const key = (r) => r.date + "\n" + r.body.trim().replace(/\s+/g, " ");
+    for (const r of d.rows)
+      seen.add(key({ date: r.date, body: r.body || r.text }));
+    for (const r of d.drafts)
+      for (const part of splitDraft(r.body, r.date)) seen.add(key(part));
+    return chunks
+      .flatMap((chunk) => splitDraft(chunk, date))
+      .map((part) => {
+        const body = part.body.trim(),
+          invalid = !body || body.length > 6000 || !dateOK(part.date);
+        const id = key(part),
+          duplicate = !invalid && seen.has(id);
+        if (!invalid) seen.add(id);
+        return {
+          ...part,
+          body,
+          duplicate,
+          invalid,
+          selected: !invalid && !duplicate,
+        };
+      });
+  }
   function putDraft(d, item) {
     d.drafts = [item, ...d.drafts.filter((x) => x.id !== item.id)];
   }
@@ -398,6 +433,8 @@ const Engine = (() => {
     checkRelation,
     proposals,
     applyAliases,
+    splitDraft,
+    planImport,
     putDraft,
     dropDraft,
     migrate,

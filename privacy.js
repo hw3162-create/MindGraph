@@ -50,6 +50,44 @@ function commitData() {
     .finally(() => writing--);
   return true;
 }
+// Keep the original rows and draft available until storage acknowledges the review.
+function storeReview(candidate, form) {
+  const owner = data,
+    key = session,
+    space = storageKey;
+  const active = () =>
+    form.isConnected &&
+    dlg.open &&
+    !locked &&
+    data === owner &&
+    session === key &&
+    storageKey === space;
+  writing++;
+  const task = pending
+    .then(async () => {
+      if (!active()) return false;
+      if (!temporary) {
+        const raw = JSON.stringify(candidate);
+        const value = key ? JSON.stringify(await Vault.seal(raw, key)) : raw;
+        if (!active()) return false;
+        if (localStorage.getItem(space) !== saved)
+          throw Error(
+            tr(
+              "另一窗口已修改记录。请导出备份再刷新。",
+              "Another window changed this journal. Back up before reloading.",
+            ),
+          );
+        localStorage.setItem(space, value);
+        saved = value;
+        writeFailed = false;
+      }
+      data = candidate;
+      return true;
+    })
+    .finally(() => writing--);
+  pending = task.catch(() => {});
+  return task;
+}
 function save() {
   if (!commitData()) return false;
   build();
@@ -346,8 +384,18 @@ function restorePanel() {
   );
   const f = $("form"),
     box = $("#preview");
+  let version = 0;
+  const invalidate = () => {
+    version++;
+    box.replaceChildren();
+  };
+  f.oninput = f.onchange = invalidate;
   f.onsubmit = async (e) => {
     e.preventDefault();
+    invalidate();
+    const ticket = version;
+    const active = () =>
+      ticket === version && box.isConnected && dlg.open && !locked;
     try {
       const file = f.elements[0].files[0];
       if (file.size > 16000000) throw Error();
@@ -360,9 +408,11 @@ function restorePanel() {
             await Vault.derive(f.elements[1].value, obj.salt),
           ),
         );
+      if (!active()) return;
       const next = Engine.migrate(obj);
       box.innerHTML = `<p>${next.rows.length} 篇日记 · ${next.drafts.length} 份草稿 · ${next.chats.length} 个对话 · ${next.memories.length} 条记忆</p><p>替换${temporary ? "临时空间" : demo ? "示例空间" : "我的空间"}。${session ? "保持加密。" : temporary ? "刷新后丢弃。" : "恢复后为明文。"}将先下载当前空间的回滚文件。</p><button>备份并替换</button>`;
       box.querySelector("button").onclick = async () => {
+        if (!active()) return;
         if (writeFailed || writing) {
           box.textContent = "存在未保存的修改，请先导出备份。";
           return;
@@ -375,20 +425,17 @@ function restorePanel() {
           )
         )
           return;
+        box.querySelector("button").disabled = true;
         await pending;
-        if (!box.isConnected || !dlg.open) return;
+        if (!active()) return;
         try {
           const before = JSON.stringify(data);
           const backup = session ? await Vault.seal(before, session) : data;
           const replacement = session
             ? JSON.stringify(await Vault.seal(JSON.stringify(next), session))
             : JSON.stringify(next);
-          if (
-            !box.isConnected ||
-            !dlg.open ||
-            locked ||
-            (!temporary && saved !== localStorage.getItem(storageKey))
-          )
+          if (!active()) return;
+          if (!temporary && saved !== localStorage.getItem(storageKey))
             throw Error();
           jsonFile(backup, "mindgraph-rollback");
           if (!temporary) {
@@ -406,11 +453,12 @@ function restorePanel() {
           dlg.close();
           toast("恢复完成");
         } catch {
-          box.textContent = "恢复失败，请检查容量和文件。";
+          if (active()) box.textContent = "恢复失败，请检查容量和文件。";
         }
       };
     } catch {
-      box.textContent = "文件格式、版本或口令不正确，未修改日记。";
+      if (active())
+        box.textContent = "文件格式、版本或口令不正确，未修改日记。";
     }
   };
 }

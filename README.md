@@ -34,7 +34,7 @@ Open [127.0.0.1:5187](http://127.0.0.1:5187/). Use this exact address and the sa
 | Timeline · 时间演化 | Choose snapshot or cumulative playback. Compare two periods and open the source records behind each count. |
 | Insights · 模式洞察 | Explore recorded emotions, needs and behavior alongside the number of days covered. Open a bar or calendar cell for evidence. |
 | Memory · 重点记忆 | Star sources, adjust ranking, add grounded notes or merge aliases reversibly. Exclude individual records from future recall. |
-| Assistant · AI 助手 | Ask “什么时候提到散步？” and inspect the retrieval path. Choose one of five modes. Save a conversation or a reflection only when you want it retained. |
+| Assistant · AI 助手 | Ask “什么时候提到散步？” and inspect the retrieval path. Search the current graph, the last 7 or 30 days ending on the latest eligible entry, pinned entries or all eligible entries. Changing the range clears prior turns from future model requests. Save a conversation or a reflection only when you want it retained. |
 
 ![Journal calendar using sample data](assets/journal.png)
 ![Interactive counts and source drilldown](assets/insights.png)
@@ -59,7 +59,7 @@ Counts describe writing patterns. They do not measure mental health or prove cau
 ## What's in the desktop preview
 
 - Open **?** for a tour. Use **Mirror** to check a seven-day observation against its sources, revise it and save or export it.
-- Import extracted Markdown files from Obsidian or Notion. For small ChatGPT exports, select `conversations.json`. Only user text from the active branch is imported. Review before saving. Imported drafts start excluded from model calls and retrieval.
+- Import extracted Markdown files from Obsidian or Notion. For small ChatGPT exports, select `conversations.json`. Only user text from the active branch is imported. Preview files before saving. Same-date matches in entries, drafts and this batch are unchecked by default after whitespace normalization. You can include them manually. Confirm to create a separate draft excluded from model calls and retrieval by default.
 - Review [packaging instructions, test results and limitations](docs/PHASES-11-19.md).
 
 ## Development
