@@ -329,7 +329,10 @@ svg.addEventListener("keydown", (e) => {
   p.el.focus({ preventScroll: true });
   highlight(points.indexOf(p));
 });
-svg.addEventListener("focusout", () => highlight());
+svg.addEventListener("focusout", () => {
+  // Replacing a focused SVG subtree fires blur before new points have elements.
+  if (points[0]?.el) highlight();
+});
 function reset() {
   marked.clear();
   minCount = 1;

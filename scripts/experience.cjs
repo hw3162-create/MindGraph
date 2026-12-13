@@ -29,6 +29,7 @@ async function check(engine) {
     }
     await p.goto(origin);
     await p.waitForSelector("#map [data-index]");
+    assert.equal(await p.locator("#ticks > span").count(), 3);
     await snap("home");
     await p.click("#tour");
     await p.click("#tryTime");
@@ -102,6 +103,18 @@ async function check(engine) {
     const download = p.waitForEvent("download");
     await p.evaluate(() => exportGraph("svg"));
     assert.equal((await download).suggestedFilename(), "mindgraph.svg");
+    await p.evaluate(() => {
+      data.rows[0].date = "2024-12-30";
+      initPeriod();
+      build();
+    });
+    assert.deepEqual(
+      await p
+        .locator("#ticks > span")
+        .allTextContents()
+        .then((values) => [values[0], values.at(-1)]),
+      ["2024-12-30", "2026-01-01"],
+    );
     await p.evaluate(() => startSpace("series"));
     await p.waitForFunction(() => data.rows.length === 90);
     for (const width of [390, 768, 1280]) {

@@ -136,7 +136,11 @@ function renderTime() {
   $("#ticks").innerHTML = [
     ...new Set([firstDay, Math.round((firstDay + lastDay) / 2), lastDay]),
   ]
-    .map((d) => ("<span>" + span > 365 ? iso(d) : iso(d).slice(5) + "</span>"))
+    .map((d) => {
+      const crossesYear =
+        iso(firstDay).slice(0, 4) !== iso(lastDay).slice(0, 4);
+      return "<span>" + (crossesYear ? iso(d) : iso(d).slice(5)) + "</span>";
+    })
     .join("");
   $("#pageName").textContent = kind === "time" ? "时间演化" : "心理图谱";
   $("#network").classList.toggle("active", kind !== "time");
