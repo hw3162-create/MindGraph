@@ -1,5 +1,7 @@
 # Implementation status
 
+[Phases 11–19 · desktop, graph acceleration, retrieval, weekly review, import and demo](PHASES-11-19.md)
+
 | Phase | RC2 implementation and checks | Remaining work |
 | --- | --- | --- |
 | 0 | Pure draft, safety and calendar operations with regression tests | Reduce shared browser state further |

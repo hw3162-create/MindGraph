@@ -10,10 +10,14 @@ Export your old space before updating. Keep the browser profile and origin uncha
 
 ## Known limits
 
-- Simplified Chinese UI, limited Markdown and Chinese vocabulary. Suggested labels can be wrong.
+- Partial English UI, limited Markdown and Chinese vocabulary. Suggested labels can be wrong.
 - Browser storage quotas, no synchronization, no password recovery, no multi-user authentication.
 - Local vectors need an installed embedding model. Docker defaults to offline use. Compatible-provider behavior depends on the configured endpoint.
 - High node counts can reduce frame rates. Review [test results](TEST_REPORT.md).
 - Review the container and three browser jobs for the target commit. Independent privacy review, physical device testing and owner approval remain outstanding.
 
 License: [GPL-3.0-only](../LICENSE).
+
+### RC3 preflight
+
+See [RC3 verification](PHASES-11-19.md). Before publication check the source archive, run the desktop previews on physical machines, confirm signing and notarization status, attach checksums for the actual release files and obtain owner approval. No permanent release or tag is created by the build workflow.

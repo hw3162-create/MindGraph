@@ -87,7 +87,7 @@ function patterns() {
    graph.nodes.filter((n) => n.type === 3).map((n) => [n.label, n.refs]),
  )}
  <h3>关联变化 · 上期 → 本期</h3>${change.map((x) => `<button class="line flat" data-source="${sources.push([...x.left, ...x.right]) - 1}" title="查看两期原文">${esc(x.label)} · ${x.left.length}/${prev.length} → ${x.right.length}/${rows.length}</button>`).join("") || "暂无变化"}
- <h3>截至 ${b} 的一周</h3><button id="summary">生成每周观察</button><div id="week"></div><div id="drawer"></div>`;
+ <h3>截至 ${b} 的一周</h3><button id="summary">生成每周观察</button> <button onclick="mirror(\'${b}\')">打开心灵镜像</button><div id="week"></div><div id="drawer"></div>`;
     out.querySelector("#summary").onclick = async () => {
       const target = $("#week"),
         w = Timeline.range(Engine.allowed(data, data.rows), iso(day(b) - 6), b);

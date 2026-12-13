@@ -1,4 +1,5 @@
 let provider = "ollama",
+  embedding = "nomic-embed-text",
   useVectors = false,
   request = null;
 function abortChat() {
@@ -48,6 +49,7 @@ async function recall(q, signal) {
             headers: { "Content-Type": "application/json" },
             signal,
             body: JSON.stringify({
+              embedding,
               texts: [q, ...part.map((r) => r.text.slice(0, 480))],
             }),
           });
@@ -57,7 +59,8 @@ async function recall(q, signal) {
           throw Error();
         part.forEach((r, i) => {
           const score = Engine.cosine(vectors[0], vectors[i + 1]);
-          if (score > 0.55) weights.set(r.id, score);
+          if (score > (embedding === "bge-m3" ? 0.4 : 0.55))
+            weights.set(r.id, score);
         });
       } catch {
         if (!signal.aborted) toast("向量模型不可用，继续按词项与路径检索");
@@ -73,14 +76,30 @@ async function recall(q, signal) {
       ...notes.filter((m) => m.sources.includes(r.id)).map((m) => m.text),
     ].join("\n"),
   }));
-  return Memory.retrieve(
+  let hits = Memory.retrieve(
     q,
     enriched,
     links,
     matches,
     weights,
     data.priority || 1.32,
-  ).map((h) => ({
+  );
+  if (
+    ai &&
+    provider === "ollama" &&
+    useVectors &&
+    embedding === "bge-m3" &&
+    !signal.aborted
+  ) {
+    try {
+      hits = await Memory.corroborate(q, rows, hits, weights, (payload) =>
+        model(payload, signal),
+      );
+    } catch {
+      if (!signal.aborted) toast("无法核对语义候选，保留原有来源");
+    }
+  }
+  return hits.map((h) => ({
     ...h,
     row: rows[h.id],
     note: notes
@@ -261,7 +280,9 @@ function ask(chatIndex = -1) {
         sources: hits.map((h) => h.row.id),
         reasons: hits.map((h) =>
           [
-            h.path.join(" → ") || "文本匹配",
+            h.quote
+              ? "本机复核 · " + h.quote
+              : h.path.join(" → ") || "文本匹配",
             h.vector ? "向量相似" : "",
             h.row.pinned ? "重点" : "",
           ]

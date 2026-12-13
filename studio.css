@@ -246,3 +246,232 @@ body[data-page="总览"] nav button[title="总览"] {
   max-width: 70%;
   flex: 1;
 }
+.raster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#map {
+  position: relative;
+}
+#map.accelerated > g > path {
+  display: none;
+}
+#map.overview
+  [data-index]:not([aria-pressed="true"]):not(:focus):not(
+    :has(circle[stroke-width="4"])
+  ) {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+#map.overview [data-index]:focus {
+  opacity: 1;
+}
+
+/* A quiet violet map, mint links and a paper-like source inspector. */
+:root {
+  --ink: #242844;
+  --accent: #6250c2;
+  --soft: #efedff;
+  --base: #f4f6fb;
+  --stroke: #e1e4f1;
+  --muted: #626781;
+  --dot: #d7ddef;
+}
+:root[data-theme="dark"] {
+  --ink: #eaeaf9;
+  --paper: #191c31;
+  --base: #101327;
+  --soft: #302e55;
+  --stroke: #313752;
+  --muted: #b4b9d6;
+  --accent: #bbadff;
+  --dot: #343c59;
+}
+nav .brand strong {
+  font:
+    700 23px Georgia,
+    serif;
+  letter-spacing: -1px;
+}
+nav button.primary,
+#play,
+.primary {
+  background: linear-gradient(124deg, #765dda, #5946b8);
+  box-shadow: 0 5px 14px #5e4ab21c;
+}
+nav button.active {
+  font-weight: 650;
+  box-shadow: inset 3px 0 var(--accent);
+}
+nav button {
+  padding-block: 9px;
+}
+nav small {
+  margin-top: 13px;
+}
+header h1,
+dialog h2,
+aside h1 {
+  letter-spacing: -0.025em;
+}
+header button#tour,
+#lang {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--accent);
+}
+#tour {
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  background: var(--soft);
+}
+section {
+  background:
+    radial-gradient(var(--dot) 0.9px, transparent 1px) 0 0/19px 19px,
+    radial-gradient(ellipse at 43% 46%, var(--soft), transparent 66%),
+    linear-gradient(145deg, var(--paper), var(--base));
+}
+.group,
+.search {
+  box-shadow: 0 3px 14px #29315405;
+  border-radius: 14px;
+}
+#map:not(.compact) .chosen {
+  filter: drop-shadow(0 6px 8px #60439032);
+}
+#map:not(.compact) .orb {
+  stroke-width: 1.4;
+}
+#map:not(.compact) g[role]:hover .orb {
+  fill: color-mix(in srgb, var(--tone) 34%, var(--paper));
+}
+aside > .box {
+  border-inline-start: 3px solid var(--accent);
+  background: var(--base);
+  border-radius: 2px 14px 14px 2px;
+  line-height: 1.9;
+}
+aside > h1 {
+  font-size: 26px;
+  margin: 10px 0 2px;
+}
+aside .line {
+  padding: 14px 0;
+}
+#bars i {
+  border-radius: 4px 4px 0 0;
+}
+#bars .mark {
+  background: #268675;
+}
+dialog.page {
+  background: linear-gradient(160deg, var(--base), var(--paper) 44%);
+}
+dialog.page .entry {
+  border: 1px solid var(--stroke);
+  padding: 18px 20px;
+  border-radius: 16px;
+  margin-top: 12px;
+  background: var(--paper);
+}
+dialog.page #title {
+  font-size: 25px;
+}
+#drafts {
+  border-radius: 12px;
+}
+#editor [name="draftName"] {
+  font-size: 19px;
+  border: 0;
+  border-bottom: 1px solid var(--stroke);
+  border-radius: 0;
+  width: 100%;
+}
+.reflection {
+  padding: 22px;
+  border-radius: 18px;
+  margin: 20px 0;
+  background:
+    radial-gradient(circle at 100% 0%, #6abfb535, transparent 60%), var(--soft);
+}
+.reflection h2 {
+  margin: 14px 0;
+  font-size: 22px;
+  line-height: 1.5;
+}
+#reflection {
+  width: 100%;
+  line-height: 1.85;
+  padding: 14px;
+}
+.walkthrough {
+  display: grid;
+  gap: 12px;
+}
+.walkthrough button {
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 13px 16px;
+}
+.walkthrough b {
+  font: italic 18px Georgia;
+  color: var(--accent);
+}
+.walkthrough p {
+  color: var(--muted);
+  margin: 9px 0;
+}
+body[data-page="心灵镜像"] nav button[onclick="mirror()"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+@media (max-width: 1050px) {
+  #stats {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  #lang,
+  #tour {
+    font-size: 11px;
+    padding: 4px;
+  }
+  #tour {
+    width: 23px;
+    height: 23px;
+  }
+  #pageName {
+    font-size: 14px;
+  }
+  #mode {
+    max-width: 98px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #layouts button {
+    padding-inline: 6px;
+  }
+  dialog.page .entry {
+    padding: 14px;
+  }
+}
+@media (max-width: 395px) {
+  #pageName {
+    display: none;
+  }
+}
+
+footer #ticks {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+body.slim .brand {
+  padding-left: 0;
+}

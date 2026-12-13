@@ -2,13 +2,19 @@
 <h1 align="center">MindGraph</h1>
 [English](README.md) · [运行报告](docs/TEST_REPORT.md) · [数据恢复](docs/BACKUP_AND_RECOVERY.md) · [路线图](docs/ROADMAP.md)
 
+**[在线体验 · 中英文](https://hw3162-create.github.io/MindGraph/)** · [源码 ZIP](https://github.com/hw3162-create/MindGraph/archive/refs/heads/main.zip) · [下载桌面测试包](https://github.com/hw3162-create/MindGraph/actions/workflows/check.yml)
+
 MindGraph 从个人日记生成可以核对原文的关系图谱。先体验 90 天虚构示例，点击「焦虑」，查看它在哪些日记里与「项目汇报」一起出现。虚线表示同篇出现，实线表示经过确认。连线和频率变化都不能证明因果关系。
 
 ![时间演化](assets/timeline.gif)
 
 ## 在本机运行
 
-安装 Node.js 22 以上版本，无需安装运行依赖。
+**桌面测试包**　登录 GitHub，在最近一次成功的 main 工作流底部找到对应系统的 Artifacts。完整解压后在 Windows 打开 `MindGraph.exe`，macOS 打开 `MindGraph.app`，Linux 运行 `./Start.command`。保留整个文件夹。测试包自带 Node.js，通过默认浏览器使用。暂未签名，如果系统阻止启动，请改用源码方式。
+
+**源码 ZIP**　安装 Node.js 22 或更高版本。完整解压后，Windows 双击 `Start-MindGraph.cmd`，macOS 和 Linux 在项目目录执行 `sh Start.command`。无需运行 npm install。也可以从仓库启动。
+
+右上角 **?** 打开新手引导，**EN** 切换主要导航及常用控件。内置示例、部分表单和分析提示保留中文。请先在旧版本备份，再更新程序。
 
 ```sh
 git clone https://github.com/hw3162-create/MindGraph.git
@@ -33,9 +39,14 @@ npm start
 ![模式洞察](assets/insights.png)
 ![助手与依据](assets/assistant.png)
 
+## 心灵镜像与导入
+
+- 打开「心灵镜像」选择周报结束日，核对原文，修改观察后确认存入记忆，或导出明文周报。只有点击「AI 追问」才会发送该周统计。
+- 可选取 Obsidian 和 Notion 导出的 Markdown 文件，以及小型 ChatGPT conversations.json。JSON 仅导入当前分支的用户文字。总计 3 MB 以内，每篇 6000 字以内。导入时默认勾选禁止模型分析和检索。详见[本轮验收](docs/PHASES-11-19.md)。
+
 ## 模型与数据
 
-本机 Ollama 使用 `qwen3.5:9b`，可选向量模型 `nomic-embed-text` 需要另行安装并授权。向量只调整已有检索结果的排序，避免单靠相似度引用无关记录。在设置中开启分析。自配兼容接口需要服务器端配置 `MINDGRAPH_CHAT_URL`、`MINDGRAPH_MODEL` 和可选的 `MINDGRAPH_API_KEY`，并在网页中明确同意。外部端点会收到请求内容，请先阅读[数据流说明](PRIVACY.md)。
+本机 Ollama 使用 `qwen3.5:9b`，可选向量模型 `nomic-embed-text` 需要另行安装并授权。也可运行 `ollama pull bge-m3`，在设置中选择本机 Ollama、启用分析及本机向量、选择 BGE-M3。本机 Qwen 会复核一段候选原文，返回的引句必须出现在原文中。其他模式仅用向量调整已有结果顺序。在设置中开启分析。自配兼容接口需要服务器端配置 `MINDGRAPH_CHAT_URL`、`MINDGRAPH_MODEL` 和可选的 `MINDGRAPH_API_KEY`，并在网页中明确同意。外部端点会收到请求内容，请先阅读[数据流说明](PRIVACY.md)。
 
 AI 标签、引用和观察可能有误。这里只帮助自我反思，不提供诊断或紧急救援。
 

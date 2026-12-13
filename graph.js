@@ -12,6 +12,7 @@ function theme() {
   document.documentElement.dataset.theme = night() ? "light" : "dark";
   localStorage.mgTheme = document.documentElement.dataset.theme;
   paintTheme();
+  if (points.length) position();
 }
 function paintTheme() {
   $("#theme").innerHTML = icon(night() ? "sun" : "moon");
@@ -204,27 +205,48 @@ function settleGraph() {
 }
 function position(transformOnly = false) {
   bounds();
-  svg.classList.toggle("compact", points.length > 300 && factor < 0.38);
+  const compact = points.length >= 300 && factor < 0.38;
+  const fast = FastMap.draw(compact),
+    overview = fast && compact;
+  const changed =
+    svg.classList.contains("overview") !== overview ||
+    svg.classList.contains("accelerated") !== fast;
+  svg.classList.toggle("accelerated", fast);
+  svg.classList.toggle("overview", overview);
+  svg.classList.toggle("compact", compact);
+  if (!fast) svg.dataset.renderer = "svg";
   const scene = svg.firstElementChild;
   if (!scene) return;
   scene.setAttribute(
     "transform",
     `translate(${origin.join(" ")}) scale(${factor})`,
   );
-  if (transformOnly) {
+  if (transformOnly && !changed) {
     $("#pct").textContent = Math.round(zoom * 100) + "%";
     return;
   }
-  points.forEach((p) =>
-    p.el.setAttribute("transform", `translate(${p.x} ${p.y})`),
-  );
-  springs.forEach(({ a, b, el }) =>
-    el.setAttribute("d", `M${a.x} ${a.y} L${b.x} ${b.y}`),
-  );
+  syncGeometry(overview, fast);
+  $("#pct").textContent = Math.round(zoom * 100) + "%";
+}
+function syncGeometry(overview = false, fast = false) {
+  for (const p of points)
+    if (
+      !overview ||
+      p.label === sel ||
+      p.el === document.activeElement ||
+      marked.has(p.label)
+    )
+      p.el.setAttribute("transform", `translate(${p.x} ${p.y})`);
+  if (!fast)
+    springs.forEach(({ a, b, el }) =>
+      el.setAttribute("d", `M${a.x} ${a.y} L${b.x} ${b.y}`),
+    );
   $("#pct").textContent = Math.round(zoom * 100) + "%";
 }
 function draw() {
   if (!nodes) return;
+  lastHover = undefined;
+  FastMap.hover();
   const query = $("#search").value.trim();
   const scope =
     kind === "focus" ? Timeline.neighborhood(sel, edges, hops) : null;
@@ -325,7 +347,7 @@ svg.onpointerdown = (e) => {
   if (e.button !== 0) return;
   stop();
   $("#menu").hidden = true;
-  const i = e.target.closest("[data-index]")?.dataset.index;
+  const i = FastMap.hit(e);
   drag = {
     box: e.shiftKey,
     p: points[i],
@@ -338,7 +360,13 @@ svg.onpointerdown = (e) => {
   svg.setPointerCapture(e.pointerId);
 };
 svg.onpointermove = (e) => {
-  if (!drag) return;
+  if (!drag) {
+    if (svg.classList.contains("overview")) {
+      const i = FastMap.hit(e);
+      if (i !== lastHover) highlight(i);
+    }
+    return;
+  }
   const x = e.clientX - drag.x,
     y = e.clientY - drag.y;
   if (!drag.moved && Math.hypot(x, y) < 4) return;
@@ -488,22 +516,28 @@ function menuAt(i, x, y) {
 }
 svg.oncontextmenu = (e) => {
   e.preventDefault();
-  const i = e.target.closest("[data-index]")?.dataset.index;
+  const i = FastMap.hit(e);
   if (i !== undefined) {
     const box = svg.getBoundingClientRect();
     menuAt(+i, e.clientX - box.left, e.clientY - box.top);
   }
 };
 $("#menu").addEventListener("click", () => ($("#menu").hidden = true));
+let lastHover;
 function highlight(i) {
+  lastHover = i;
+  FastMap.hover(i);
   const p = points[i],
     near = p ? Timeline.neighborhood(p.label, edges, 1) : null;
-  for (const q of points)
-    q.el.style.opacity = near && !near.has(q.label) ? ".15" : "";
-  for (const s of springs) {
-    const hit = near && s.pair.includes(p.label);
-    s.el.style.opacity = near ? (hit ? "1" : ".06") : "";
-    s.el.style.stroke = hit ? "var(--accent)" : "";
+  if (svg.classList.contains("accelerated")) position();
+  else {
+    for (const q of points)
+      q.el.style.opacity = near && !near.has(q.label) ? ".15" : "";
+    for (const s of springs) {
+      const hit = near && s.pair.includes(p.label);
+      s.el.style.opacity = near ? (hit ? "1" : ".06") : "";
+      s.el.style.stroke = hit ? "var(--accent)" : "";
+    }
   }
   const tip = $("#tip");
   tip.hidden = !p;
@@ -519,12 +553,14 @@ function highlight(i) {
   }
 }
 svg.onpointerover = (e) => {
-  if (!drag && e.pointerType === "mouse")
-    highlight(e.target.closest("[data-index]")?.dataset.index);
+  if (svg.classList.contains("overview")) return;
+  if (!drag && e.pointerType === "mouse") highlight(FastMap.hit(e));
 };
 svg.onpointerleave = () => highlight();
 function exportGraph(ext) {
+  syncGeometry();
   const copy = svg.cloneNode(true);
+  copy.classList.remove("accelerated", "overview", "compact");
 
   copy.setAttribute("width", svg.clientWidth);
   copy.setAttribute("height", svg.clientHeight);

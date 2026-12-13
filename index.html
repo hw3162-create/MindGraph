@@ -42,6 +42,9 @@
       <button onclick="ask()" title="AI 助手">
         <i data-icon="spark"></i><span>AI 助手</span>
       </button>
+      <button onclick="mirror()" title="心灵镜像">
+        <i data-icon="sun"></i><span>心灵镜像</span>
+      </button>
       <button onclick="memories()" title="重点记忆">
         <i data-icon="star"></i><span>重点记忆</span>
       </button>
@@ -64,6 +67,15 @@
         <small id="stats"></small>
       </div>
       <div class="row">
+        <button
+          onclick="guide()"
+          id="tour"
+          title="使用指南"
+          aria-label="使用指南"
+        >
+          ?
+        </button>
+        <button id="lang" onclick="changeLanguage()">EN</button>
         <button id="mode" onclick="settings()"></button
         ><button id="theme" onclick="theme()"></button
         ><button
@@ -205,6 +217,9 @@
     <script src="journal.js"></script>
     <script src="insights.js"></script>
     <script src="companion.js"></script>
+    <script src="accelerator.js"></script>
+    <script src="reflection.js"></script>
+    <script src="language.js"></script>
     <script src="graph.js"></script>
   </body>
 </html>

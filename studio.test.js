@@ -207,3 +207,92 @@ test("Vector scores reorder matching records without adding unsupported ones", (
     [1, 0],
   );
 });
+const Studio = require("./reflection.js");
+test("Markdown date metadata is separated from the entry", () => {
+  assert.deepEqual(
+    Studio.fromFile("plan.md", "---\ndate: 2026-03-02\n---\n# 计划"),
+    ["@2026-03-02\n# 计划"],
+  );
+  assert.deepEqual(Studio.fromFile("2026-02-28 Note.md", "正文"), [
+    "@2026-02-28\n正文",
+  ]);
+  assert.throws(() => Studio.fromFile("export.zip", "not markdown"));
+});
+test("Active ChatGPT branch imports user text only", () => {
+  const msg = (role, text, parent = null) => ({
+    parent,
+    message: {
+      author: { role },
+      create_time: 0,
+      content: { content_type: "text", parts: [text] },
+    },
+  });
+  const file = {
+    current_node: "b",
+    mapping: {
+      a: msg("user", "周末"),
+      b: msg("assistant", "模型文字", "a"),
+      c: msg("user", "另一分支", "a"),
+    },
+  };
+  assert.deepEqual(
+    Studio.fromFile("conversations.json", JSON.stringify([file])),
+    ["@1970-01-01\n周末"],
+  );
+  file.mapping.a.parent = "b";
+  assert.throws(() =>
+    Studio.fromFile("conversations.json", JSON.stringify(file)),
+  );
+});
+test("Weekly reflections exclude private rows and respect a disabled memory", () => {
+  const d = E.migrate(legacy()),
+    end = d.rows.at(-1).date;
+  d.rows.at(-1).excluded = true;
+  const w = Studio.week(d, end, T);
+  assert.equal(w.rows.length, 6);
+  assert.equal(w.past.length, 7);
+  assert.ok(w.refs.every((r) => !r.excluded && w.rows.includes(r)));
+  d.noMemory = true;
+  assert.equal(Studio.week(d, end, T).refs.length, 0);
+});
+test("Weekly summaries respect hidden relationships", () => {
+  const d = E.migrate({
+    rows: ["2026-04-11", "2026-04-12"].map((date) => ({
+      text: "散步放松",
+      date,
+      tags: [
+        ["散步", 4],
+        ["放松", 0],
+      ],
+    })),
+    edits: {},
+  });
+  assert.equal(Studio.week(d, "2026-04-12", T).pair.count, 2);
+  d.edits[JSON.stringify(["放松", "散步"].sort())] = { hidden: true };
+  assert.equal(Studio.week(d, "2026-04-12", T).pair, undefined);
+});
+test("Semantic candidates require a returned quote from the eligible entry", async () => {
+  const rows = [{ id: "m", text: "午后在河边散步" }],
+    weights = new Map([["m", 0.75]]);
+  const read = (quote) =>
+    M.corroborate("遛弯", rows, [], weights, async () => ({ quote }));
+  assert.deepEqual(await read("没有原文"), []);
+  assert.deepEqual(await read(""), []);
+  assert.equal((await read("河边散步"))[0].row.id, "m");
+  rows[0].excluded = true;
+  assert.deepEqual(await read("河边散步"), []);
+});
+test("Latest occurrence and literal matches stay ahead of embedding candidates", async () => {
+  const rows = [
+      { id: "a", text: "河边散步" },
+      { id: "b", text: "公园走走" },
+    ],
+    hits = [{ row: rows[0] }];
+  for (const q of ["河边", "最近一次散步"])
+    assert.deepEqual(
+      await M.corroborate(q, rows, hits, new Map([["b", 0.89]]), () =>
+        assert.fail(),
+      ),
+      hits,
+    );
+});

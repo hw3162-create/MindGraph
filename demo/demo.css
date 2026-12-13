@@ -1,0 +1,264 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f6fb;
+  color: #242844;
+  font:
+    15px/1.6 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  --purple: #6352c5;
+  --line: #e1e4f1;
+}
+header,
+header strong,
+header div,
+.intro,
+footer,
+.time,
+#tabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+header,
+.intro,
+footer {
+  justify-content: space-between;
+}
+header {
+  padding: 16px max(5%, calc(50% - 610px));
+  border-bottom: 1px solid var(--line);
+  background: white;
+}
+strong {
+  font: 700 24px Georgia;
+  letter-spacing: -1px;
+  gap: 10px !important;
+}
+button,
+a {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+a:hover,
+button:hover {
+  color: var(--purple);
+}
+main {
+  width: min(90%, 1220px);
+  margin: auto;
+}
+.intro {
+  padding: 32px 0 24px;
+}
+.intro p {
+  max-width: 380px;
+  color: #59617a;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+}
+small {
+  color: var(--purple);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 30%);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 16px 52px #24284409;
+}
+section {
+  min-width: 0;
+  padding: 20px 24px;
+  background:
+    radial-gradient(#d6daed 0.8px, transparent 0.9px) 0 0/18px 18px,
+    radial-gradient(ellipse, #ece9fb88, transparent 70%),
+    #fcfcff;
+}
+#tabs {
+  display: inline-flex;
+  gap: 4px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 14px;
+}
+[aria-pressed="true"],
+#locale {
+  background: #efedff;
+  color: #5543b7;
+}
+#map {
+  display: block;
+  width: 100%;
+  height: clamp(360px, 51vh, 580px);
+  overflow: visible;
+}
+#map g {
+  cursor: pointer;
+  outline: none;
+}
+#map g:hover .node,
+#map g:focus-visible .node {
+  stroke: #42389a;
+  stroke-width: 3px;
+}
+text {
+  font-size: 16px;
+  font-weight: 600;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.time {
+  font-size: 14px;
+  color: #595b78;
+}
+input {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--purple);
+  cursor: pointer;
+}
+#play,
+footer a {
+  background: var(--purple);
+  color: white;
+  font-weight: 600;
+}
+#play {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  padding: 0;
+}
+aside {
+  padding: 30px 26px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+h2 {
+  font-size: 30px;
+  margin: 8px 0;
+  color: #35305d;
+}
+#frequency {
+  font-size: 14px;
+  color: #626781;
+  padding-bottom: 16px;
+}
+#entries {
+  max-height: clamp(310px, 44vh, 510px);
+  overflow: auto;
+  padding-right: 6px;
+}
+article {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+article p {
+  line-height: 1.85;
+}
+article button {
+  padding: 4px 9px;
+  font-size: 12px;
+  margin: 10px 5px 0 0;
+  background: #f0f3fa;
+  color: #555e7b;
+}
+time {
+  font:
+    12px Consolas,
+    monospace;
+  color: #747898;
+  display: block;
+  margin: 0 0 8px;
+}
+footer {
+  font-size: 13px;
+  color: #616983;
+  padding: 24px 0 32px;
+}
+footer a {
+  padding: 10px 18px;
+  border-radius: 12px;
+  text-align: center;
+  flex: none;
+}
+footer a:hover {
+  background: #4733a8;
+  color: white;
+}
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 20px;
+  }
+  section {
+    padding: 14px;
+  }
+  #map {
+    height: auto;
+    margin: 16px 0;
+  }
+  text {
+    font-size: 20px;
+  }
+  .intro,
+  footer {
+    align-items: start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .intro {
+    padding: 20px 0;
+  }
+  button {
+    padding: 6px 10px;
+  }
+  .time {
+    gap: 8px;
+  }
+  #entries {
+    max-height: none;
+  }
+  main {
+    width: 94%;
+  }
+  #tabs {
+    max-width: 100%;
+  }
+  #tabs button {
+    font-size: 13px;
+  }
+  header div {
+    gap: 8px;
+  }
+}

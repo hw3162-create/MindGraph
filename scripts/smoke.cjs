@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const origin = "http://127.0.0.1:5187";
+const origin = "http://127.0.0.1:" + Number(process.env.MINDGRAPH_PORT || 5187);
 (async () => {
   const home = await fetch(origin);
   assert.equal(home.status, 200);

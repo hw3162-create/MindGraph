@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>MindGraph · Interactive journal</title>
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="13" fill="#6553c8" />
+          <path
+            d="M11 26L18 11L29 20L11 26"
+            fill="none"
+            stroke="white"
+            stroke-width="1.8"
+          />
+          <g fill="white">
+            <circle cx="11" cy="26" r="4" />
+            <circle cx="18" cy="11" r="3" />
+            <circle cx="29" cy="20" r="4" />
+          </g></svg
+        >MindGraph</strong
+      >
+      <div>
+        <button id="locale">EN</button
+        ><a href="https://github.com/hw3162-create/MindGraph">GitHub ↗</a>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <small id="tag"></small>
+          <h1 id="headline"></h1>
+        </div>
+        <p id="hint"></p>
+      </div>
+      <div class="workspace">
+        <section>
+          <div id="tabs"></div>
+          <svg id="map" viewBox="0 0 680 450" role="group"></svg>
+          <div class="time">
+            <button id="play">▷</button><label for="day" id="dayLabel"></label
+            ><input type="range" min="1" max="12" value="12" id="day" /><output
+              id="date"
+            ></output>
+          </div>
+        </section>
+        <aside>
+          <small id="eyebrow"></small>
+          <h2 id="name"></h2>
+          <p id="frequency" aria-live="polite"></p>
+          <div id="entries"></div>
+        </aside>
+      </div>
+      <footer>
+        <span id="note"></span
+        ><a
+          id="download"
+          href="https://github.com/hw3162-create/MindGraph/archive/refs/heads/main.zip"
+        ></a>
+      </footer>
+    </main>
+    <script src="demo.js"></script>
+  </body>
+</html>

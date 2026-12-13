@@ -20,3 +20,11 @@ A configured compatible provider can be remote. Selecting it requires explicit a
 Drafts, labels, stars, reviewed relations, notes and explicitly saved conversations remain in the selected space. A saved conversation can repeat private material. Generated text and notes can be inaccurate. Export files may include drafts. The optional mask is a screen aid, not encryption. See [storage](docs/DATA_STORAGE.md) and [recovery](docs/BACKUP_AND_RECOVERY.md).
 
 The app offers reflection, not diagnosis or emergency response. Its brief crisis prompt uses keyword matching and can miss situations. Seek real-world assistance when necessary.
+
+### Desktop preview
+
+The interactive Pages site contains only 12 fictional entries. There is no journal upload or model endpoint in the demo. The hosting provider serves public assets. Personal entries belong in the local app. The language setting is kept in browser storage.
+
+Selecting import files copies their contents into a local draft. A new import defaults to excluded, including any text already in that draft. Check the text and exclusion before review. The weekly Mirror uses eligible sources only. Its optional AI question sends a count and topic labels to the selected provider. Exported Markdown is plaintext.
+
+With BGE-M3 and local Qwen explicitly enabled, one additional eligible candidate excerpt of up to 480 characters may be checked by local Qwen. A matching quote shows text exists in that entry. It cannot prove relevance. This extra check is disabled for a remote chat provider.

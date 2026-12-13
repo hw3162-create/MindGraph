@@ -232,6 +232,11 @@ function settings() {
  <p class="muted">备份包含日记、草稿、记忆与已保存的对话。请在私人设备妥善保管。</p>
  <button onclick="Object.values(data.edits).forEach(v=>v.hidden=false);save();dlg.close()">恢复隐藏关联</button> <button onclick="eraseSpace()">清空当前空间</button>`,
   );
+  $("#vector").parentElement.insertAdjacentHTML(
+    "afterend",
+    '<select id="embedding" aria-label="本机向量模型"><option value="nomic-embed-text">Nomic Embed Text</option><option value="bge-m3">BGE-M3 · 本机 Qwen 额外复核一段原文（最多 480 字）</option></select>',
+  );
+  $("#embedding").value = embedding;
   const endpointSelect = $("#endpoint"),
     info = $("#modelInfo");
   endpointSelect.value = provider;
@@ -255,7 +260,9 @@ function settings() {
             " · Qwen " +
             (state.ready ? "可用" : "未安装") +
             " · 本地向量 " +
-            (state.vectors ? "可用" : "未安装");
+            ((embedding === "bge-m3" ? state.bge : state.vectors)
+              ? "可用"
+              : "未安装");
       } catch {
         if (ai) info.textContent += " · 无法连接本机 Ollama";
       }
@@ -275,11 +282,12 @@ function settings() {
         ))
     )
       ai = $("#aiSwitch").checked = false;
+    embedding = $("#embedding").value;
     useVectors = $("#vector").checked = ai && $("#vector").checked;
     availability();
     inspectModel();
   };
-  for (const id of ["#endpoint", "#aiSwitch", "#vector"])
+  for (const id of ["#endpoint", "#aiSwitch", "#vector", "#embedding"])
     $(id).onchange = consent;
 }
 function exportSpace() {

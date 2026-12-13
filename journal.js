@@ -147,7 +147,7 @@ function compose(entry, draftId) {
  <details><summary>每日记录 · 可跳过</summary><div class="checkins">${checks.map((t, i) => `<label>${t}<input name="c${i}" maxlength="150" value="${esc(initial.check?.[i] || "")}"></label>`).join("")}</div></details>
  <textarea name="text" rows="8" placeholder="自由书写，支持 Markdown 标题、粗体与列表">${esc(initial.body ?? initial.text ?? "")}</textarea>
  <div class="bar"><small id="counter"></small><button type="button" id="previewMd">预览</button></div><div class="prose" id="markdown" hidden></div>
- ${entry ? "" : '<label>批量导入 TXT / MD（每篇 6000 字内）<input type="file" accept=".txt,.md" multiple></label>'}
+ ${entry ? "" : '<label>导入 TXT、Obsidian / Notion Markdown 或 ChatGPT conversations.json<input type="file" accept=".txt,.md,.markdown,.json" multiple><small>总计最多 3 MB，每篇 6000 字。只提取当前对话分支的用户文字，日期按 UTC。导入后默认禁止模型分析和检索。</small></label>'}
  <label><input type="checkbox" name="skip" ${initial.excluded ? "checked" : ""}> 禁止此篇参与模型分析及检索</label>
  <div class="bar"><button type="button" id="discard">丢弃草稿</button><button class="primary">核对节点</button></div><p role="status"></p></form>`,
   );
@@ -246,15 +246,24 @@ function compose(entry, draftId) {
       const files = [...file.files];
       if (files.reduce((n, x) => n + x.size, 0) > 3000000)
         return alert("请分批导入");
-      const chunks = await Promise.all(
-        files.map(async (x) => {
-          const date = x.name.slice(0, 10);
-          return (
-            (Engine.dateOK(date) ? "@" + date + "\n" : "") + (await x.text())
-          );
-        }),
-      );
-      if (f.isConnected) {
+      let chunks;
+      try {
+        chunks = (
+          await Promise.all(
+            files.map(async (x) => Studio.fromFile(x.name, await x.text())),
+          )
+        ).flat();
+        if (!chunks.length) return;
+      } catch {
+        if (f.isConnected)
+          f.querySelector("p").textContent =
+            "文件格式不支持或内容不完整，未修改草稿。";
+        return;
+      }
+      if (f.isConnected && dlg.open) {
+        field("skip").checked = true;
+        f.querySelector("p").textContent =
+          "已载入 " + chunks.length + " 段文字，请检查内容和日期后再核对节点。";
         field("text").value = [field("text").value, ...chunks]
           .filter(Boolean)
           .join("\n---\n");

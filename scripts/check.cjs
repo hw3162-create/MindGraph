@@ -1,7 +1,7 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   cp = require("node:child_process");
-for (const root of [".", "scripts"])
+for (const root of [".", "scripts", "demo"])
   for (const file of fs.readdirSync(root)) {
     const p = path.join(root, file);
     if (/\.[cm]?js$/.test(file))

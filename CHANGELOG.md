@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.3
+
+- Added desktop launchers, portable build jobs, an interactive bilingual Pages demo and a guided tour.
+- Added WebGL and Canvas graph layers, local BGE-M3 with quote checking, weekly reflections and Markdown / ChatGPT import.
+- Added [verification notes and reproducible scripts](docs/PHASES-11-19.md). This is a release candidate.
+
 ## 1.0.0-rc.2
 
 - Added named drafts with legacy migration, keyboard graph navigation, compact large graphs and full-range calendars.

@@ -71,13 +71,19 @@ function build() {
         ? "示例 · 90 天 ▾"
         : "示例空间 ▾"
       : "我的空间 ▾";
-  $("#stats").textContent =
-    nodes.length +
-    " 个节点　" +
-    edges.length +
-    " 条关联　" +
-    shown.length +
-    " 篇日记";
+  $("#stats").textContent = english
+    ? nodes.length +
+      " topics · " +
+      edges.length +
+      " links · " +
+      shown.length +
+      " entries"
+    : nodes.length +
+      " 个节点　" +
+      edges.length +
+      " 条关联　" +
+      shown.length +
+      " 篇日记";
   renderTime();
   layout();
   detail();
@@ -110,11 +116,11 @@ function detail() {
   const links = edges.filter((e) => e.pair.includes(sel));
   panel.innerHTML =
     `<div class="bar"><small>节点详情</small><span class="tag">${types[n.type]}</span></div><h1>${esc(sel)}</h1>
- <div class="muted">出现于 ${n.refs.length} 篇日记 · 最近 ${n.refs[0].date}</div>
+ <div class="muted">${english ? n.refs.length + " entries · Latest" : "出现于 " + n.refs.length + " 篇日记 · 最近"} ${n.refs[0].date}</div>
  ${trend(n)}
  <h3>原文片段</h3>${refs(n.refs.slice(0, 1))}
  <button class="flat" onclick="historyView(true)">查看全部相关日记 ↗</button>
- <h3>相关节点 · ${links.length}</h3><small>虚线代表同篇共现，确认后变为实线。</small>` +
+ <h3>${tr("相关节点", "Connections")} · ${links.length}</h3><small>虚线代表同篇共现，确认后变为实线。</small>` +
     links
       .map((e) => {
         const other = e.pair.find((x) => x !== sel),
@@ -173,10 +179,12 @@ function modal(title, html) {
     重点记忆: "重点记忆",
     模式洞察: "模式洞察",
     总览: "总览",
+    心灵镜像: "心灵镜像",
   }[title];
   document.body.dataset.page = active || "";
   const page = [
     "总览",
+    "心灵镜像",
     "全部日记",
     "模式洞察",
     "历史问答",

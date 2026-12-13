@@ -1,6 +1,6 @@
 {
   "name": "mindgraph-local",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "private": true,
   "license": "GPL-3.0-only",
   "engines": {
@@ -11,6 +11,8 @@
     "test": "node --test",
     "lint": "node scripts/check.cjs",
     "format": "npx --yes prettier@3.5.3 --write \"*.js\" \"*.mjs\" \"scripts/*.cjs\" \"*.css\" index.html",
+    "desktop": "node scripts/package.cjs",
+    "retrieval": "node scripts/retrieval.cjs",
     "smoke": "node scripts/smoke.cjs",
     "browser": "node scripts/browser.cjs chromium firefox webkit",
     "models": "node scripts/models.cjs",

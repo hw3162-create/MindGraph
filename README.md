@@ -3,13 +3,17 @@
 <p align="center">A local-first journal that connects a thought to the days you wrote about it.</p>
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#quick-start">Quick start</a> · <a href="PRIVACY.md">Privacy</a> · <a href="LICENSE">GPL-3.0-only</a></p>
 
-Explore a fictional 90-day journal, select a node and trace its connections back to individual entries. Compare two periods or follow a topic as you drag the timeline. The interface and built-in vocabulary are in Simplified Chinese.
+**[Try the interactive demo](https://hw3162-create.github.io/MindGraph/)** · [Download source ZIP](https://github.com/hw3162-create/MindGraph/archive/refs/heads/main.zip) · [Desktop builds](https://github.com/hw3162-create/MindGraph/actions/workflows/check.yml)
+
+Explore a fictional 90-day journal, select a node and trace its connections back to individual entries. Compare two periods or follow a topic as you drag the timeline. The demo works in English and Simplified Chinese. The local app has English navigation and key controls. Some prompts, the sample journal and built-in analysis remain in Chinese.
 
 ![Timeline playback with fictional entries](assets/timeline.gif)
 
 ## Quick start
 
-Use Node.js 22 or newer. No runtime package installation or model download is required.
+**Desktop preview** — Open a successful main run under [Actions](https://github.com/hw3162-create/MindGraph/actions/workflows/check.yml) and download the matching desktop artifact while signed in. Extract all layers. Keep the folder intact and launch `MindGraph.exe` on Windows, `MindGraph.app` on macOS or `./Start.command` on Linux. The unsigned previews bundle Node.js and use your default browser. Use the source option if your OS blocks unsigned software.
+
+**Source ZIP** — Install Node.js 22 or newer and extract the entire archive. Double-click `Start-MindGraph.cmd` on Windows or run `sh Start.command` on macOS/Linux. You can also start from a clone. No npm install or model download is required.
 
 ```sh
 git clone https://github.com/hw3162-create/MindGraph.git
@@ -40,10 +44,10 @@ Open [127.0.0.1:5187](http://127.0.0.1:5187/). Use this exact address and the sa
 
 ![Offline architecture](assets/architecture.svg)
 
-Browser JavaScript and SVG handle storage, graph physics, temporal analysis and offline search. The Node server serves an allowlist of files and forwards optional inference requests. Recall combines text overlap, labels, synonyms, two-hop graph expansion, time filters and star weights. Up to four passages are returned. Citation numbers are checked for range. Their presence cannot establish that the model interpreted a passage correctly.
+Browser JavaScript, SVG and a WebGL layer with Canvas fallback handle storage, graph physics, temporal analysis and offline search. The Node server serves an allowlist of files and forwards optional inference requests. Recall combines text overlap, labels, synonyms, two-hop graph expansion, time filters and star weights. Up to four passages are returned. Citation numbers are checked for range. Their presence cannot establish that the model interpreted a passage correctly.
 
 1. For local inference, run Ollama on `127.0.0.1:11434` with `ollama pull qwen3.5:9b`. Optional vectors use `ollama pull nomic-embed-text`. Downloads require network access.
-2. Open settings and authorize model analysis. Vectors require separate permission and only adjust the order of matches supported by other evidence. If unavailable, lexical and graph recall remain usable.
+2. Open settings and authorize model analysis. Vectors require separate permission. With local Qwen and `ollama pull bge-m3`, select BGE-M3 to review a proposed match against the original excerpt. Nomic and remote chat modes only use vectors to rerank existing matches. If unavailable, lexical and graph recall remain usable.
 3. For an optional OpenAI-compatible endpoint, the server operator sets `MINDGRAPH_CHAT_URL` to a full HTTPS chat-completions URL, `MINDGRAPH_MODEL` and optionally `MINDGRAPH_API_KEY` before launch. Select the compatible service and approve the data transfer in the UI. Never place credentials in a browser file or commit them.
 
 ## Privacy and limits
@@ -51,6 +55,12 @@ Browser JavaScript and SVG handle storage, graph physics, temporal analysis and 
 Data stays in browser storage by default. Personal-space encryption and encrypted backup are opt-in. The temporary space is memory-only. Explicit exports and model calls can leave that space. Read [data flows](PRIVACY.md) and [security notes](SECURITY.md). Keep backups private.
 
 Counts describe writing patterns. They do not measure mental health or prove causation. This is a reflection aid, not a diagnostic or emergency service.
+
+## What's in the desktop preview
+
+- Open **?** for a tour. Use **Mirror** to check a seven-day observation against its sources, revise it and save or export it.
+- Import extracted Markdown files from Obsidian or Notion. For small ChatGPT exports, select `conversations.json`. Only user text from the active branch is imported. Review before saving. Imported drafts start excluded from model calls and retrieval.
+- Review [packaging instructions, test results and limitations](docs/PHASES-11-19.md).
 
 ## Development
 

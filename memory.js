@@ -111,6 +111,35 @@ const Memory = (() => {
     if (bridge && !result.includes(bridge)) result[3] = bridge;
     return result;
   }
-  return { retrieve };
+  async function corroborate(question, rows, hits, weights, review) {
+    if (!weights.size || /上一次|最近一次/.test(question)) return hits;
+    const [id, score] = [...weights].sort((a, b) => b[1] - a[1])[0];
+    const index = rows.findIndex((r) => r.id === id && !r.excluded);
+    if (index < 0 || hits[0]?.row.id === id || score < 0.4) return hits;
+    const row = rows[index],
+      excerpt = row.text.slice(0, 480);
+    if (hits[0]?.row.text.includes(question)) return hits;
+    const { quote } = await review({ verify: true, question, excerpt });
+    if (
+      typeof quote !== "string" ||
+      quote.trim().length < 2 ||
+      !excerpt.includes(quote)
+    )
+      return hits;
+    const previous = hits.find((h) => h.row.id === id);
+    return [
+      {
+        row,
+        id: index,
+        path: [],
+        links: [],
+        ...previous,
+        vector: score,
+        quote,
+      },
+      ...hits.filter((h) => h.row.id !== id),
+    ].slice(0, 4);
+  }
+  return { retrieve, corroborate };
 })();
 if (typeof module !== "undefined") module.exports = Memory;

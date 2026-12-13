@@ -48,3 +48,49 @@ jobs:
           trap 'kill "$server"' EXIT
           curl -fsS --retry-connrefused --retry 5 http://127.0.0.1:5187/ -o /dev/null
           node scripts/browser.cjs ${{ matrix.engine }}
+          node scripts/experience.cjs ${{ matrix.engine }}
+  desktop:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Package a local runtime
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/nodejs/node/$(node -v)/LICENSE" -o node-license.txt
+          NODE_LICENSE_FILE=node-license.txt node scripts/package.cjs
+          node scripts/package-smoke.cjs
+      - if: runner.os != 'Windows'
+        run: tar -C dist -czf MindGraph.tar.gz MindGraph
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MindGraph-${{ runner.os }}-${{ runner.arch }}
+          path: ${{ runner.os == 'Windows' && 'dist/' || 'MindGraph.tar.gz' }}
+          retention-days: 14
+  pages:
+    needs: [test, browser, container]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hw3162-create/MindGraph'
+    runs-on: ubuntu-24.04
+    concurrency: mindgraph-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: mkdir public && cp demo/index.html demo/demo.css demo/demo.js public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: publish
