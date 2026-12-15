@@ -31,6 +31,77 @@ async function check(engine) {
     await p.waitForSelector("#map [data-index]");
     assert.equal(await p.locator("#ticks > span").count(), 3);
     await snap("home");
+    await p.click('nav [onclick="cosmos()"]');
+    await p.waitForSelector("#sky canvas");
+    await snap("cosmos");
+    const sky = p.locator("#sky canvas");
+    await sky.focus();
+    await p.keyboard.press("ArrowRight");
+    assert.notEqual(await sky.getAttribute("data-angle"), "0.000");
+    await p.click("#resetSky");
+    assert.equal(await sky.getAttribute("data-angle"), "0.000");
+    await p.selectOption("#pickStar", "1");
+    assert.ok(await p.locator("#starRows .box").count());
+    await p.click("#starSummary button");
+    assert.notEqual(await p.inputValue("#pickStar"), "1");
+    await p.click("#spin");
+    await p.waitForFunction(
+      () => document.querySelector("#sky canvas").dataset.angle !== "0.000",
+    );
+    await p.click('nav [onclick="lifeStory()"]');
+    await p.waitForSelector(".moment");
+    await snap("life");
+    assert.ok(await p.isDisabled("#lifeAI"));
+    await p.click('[data-life="practice"]');
+    await p.locator(".moment").last().click();
+    assert.ok(await p.locator("#momentText .box").count());
+    await p.click("#toAnnual");
+    assert.equal(await p.locator("#monthBars button").count(), 12);
+    assert.equal(await p.locator("#yearDays .logged").count(), 90);
+    await snap("annual");
+    await p.click('[data-month="10"]');
+    await p.waitForSelector("#yearEvidence[open] .box");
+    await p.fill("#yearNote", "虚构观察");
+    const [reportDownload] = await Promise.all([
+      p.waitForEvent("download"),
+      p.click("#exportYear"),
+    ]);
+    assert.equal(reportDownload.suggestedFilename(), "MindGraph-2026.md");
+    assert.ok(
+      require("node:fs")
+        .readFileSync(await reportDownload.path(), "utf8")
+        .includes("虚构观察"),
+    );
+    await p.click("#storeYear");
+    await p.waitForFunction(() => data.yearNotes?.["2026"] === "虚构观察");
+    await p.evaluate(() => yearBook());
+    assert.equal(await p.inputValue("#yearNote"), "虚构观察");
+    await p.click("#deleteYear");
+    await p.waitForFunction(() => !data.yearNotes?.["2026"]);
+    await p.evaluate(() => {
+      data.noMemory = true;
+      lifeStory();
+    });
+    assert.equal(await p.locator("#lifeAI").count(), 0);
+    await p.evaluate(() => {
+      yearBook();
+    });
+    assert.equal(await p.locator("#annual").count(), 0);
+    await p.evaluate(() => {
+      data.noMemory = false;
+    });
+    await p.setViewportSize({ width: 390, height: 820 });
+    for (const fn of ["cosmos", "lifeStory", "yearBook"]) {
+      await p.evaluate((k) => window[k](), fn);
+      await p.waitForFunction(() => dlg.clientWidth > 0);
+      assert.ok(
+        await p.evaluate(() => dlg.scrollWidth <= dlg.clientWidth + 1),
+        "overflow " + fn,
+      );
+      await snap("mobile" + fn);
+    }
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.evaluate(() => dlg.close());
     await p.click("#tour");
     await p.click("#tryTime");
     await p.waitForFunction(() => kind === "time" && shown.length === 7);

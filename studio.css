@@ -137,7 +137,20 @@ dialog.page.wide {
 .covered body {
   visibility: hidden;
 }
-.mask :is(.box, .prose, #map text, aside, #turns, #entries, .threads, #basis) {
+.mask
+  :is(
+    #cosmos,
+    .story,
+    #annual,
+    .box,
+    .prose,
+    #map text,
+    aside,
+    #turns,
+    #entries,
+    .threads,
+    #basis
+  ) {
   filter: blur(7px);
 }
 #legend {
@@ -329,7 +342,7 @@ header button#tour,
   height: 30px;
   background: var(--soft);
 }
-section {
+main > section {
   background:
     radial-gradient(var(--dot) 0.9px, transparent 1px) 0 0/19px 19px,
     radial-gradient(ellipse at 43% 46%, var(--soft), transparent 66%),
@@ -369,6 +382,8 @@ aside .line {
   background: #268675;
 }
 dialog.page {
+  overflow: auto;
+  overscroll-behavior: contain;
   background: linear-gradient(160deg, var(--base), var(--paper) 44%);
 }
 dialog.page .entry {
@@ -545,4 +560,427 @@ body.slim .brand {
   padding: 10px;
   overflow-wrap: anywhere;
   margin-bottom: 8px;
+}
+body[data-page="3D 心理宇宙"] nav [onclick="cosmos()"],
+body[data-page="人生时间线"] nav [onclick="lifeStory()"],
+body[data-page="年度报告"] nav [onclick="yearBook()"],
+.journeyFilters button[aria-pressed="true"],
+.moment[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+}
+@media (max-height: 840px) {
+  nav button {
+    padding-block: 8px;
+  }
+  nav {
+    gap: 3px;
+  }
+}
+#cosmos,
+.storyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 29%);
+  gap: 24px;
+  align-items: start;
+}
+#cosmos {
+  --height: clamp(385px, calc(100dvh - 245px), 920px);
+}
+#sky {
+  position: relative;
+  height: var(--height);
+  border-radius: 21px;
+  overflow: hidden;
+  color: #eff6ff;
+  background:
+    radial-gradient(ellipse at 60% 72%, #26435966, transparent 50%),
+    radial-gradient(ellipse at 33% 36%, #43367877, transparent 60%),
+    linear-gradient(158deg, #0a1026, #131d3a 60%, #091326);
+}
+#sky canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#sky canvas:focus-visible {
+  outline: 3px solid #84e4cf;
+  outline-offset: -4px;
+}
+.skyStats,
+.skyTools {
+  position: absolute;
+  left: 16px;
+}
+.skyStats {
+  top: 16px;
+  pointer-events: none;
+  font-size: 12px;
+  letter-spacing: 0.07em;
+  color: #ced7ef;
+}
+.skyTools {
+  bottom: 14px;
+  display: flex;
+  gap: 5px;
+}
+.skyTools button {
+  font-size: 12px;
+  color: white;
+  background: #172340dc;
+  border: 1px solid #7983a955;
+  min-width: 34px;
+  padding: 7px 10px;
+}
+.skyTools button:hover {
+  background: #44378a;
+}
+.skyHint,
+#storyCount {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+#starDetail,
+.storySide {
+  max-height: var(--height);
+  overflow: auto;
+  padding-right: 8px;
+  overflow-wrap: anywhere;
+}
+#starDetail select,
+#feeling,
+#lifeYear,
+#reportYear {
+  max-width: 100%;
+}
+#starDetail select {
+  width: 100%;
+}
+#starSummary h3 i {
+  display: inline-block;
+  margin-right: 9px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+#starRows .box,
+#momentText .box,
+#yearEvidence .box {
+  padding: 14px;
+  margin: 10px 0;
+  border-left: 2px solid var(--focus);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.journeyBar,
+.journeyFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.journeyBar {
+  margin: 12px 0 18px;
+}
+.journeyBar h3 {
+  margin: 0;
+}
+.journeyBar button,
+.journeyFilters button {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+#exportYear,
+#toAnnual,
+#feeling {
+  margin-left: auto;
+}
+.storyGrid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(22px, 5vw, 78px);
+}
+.storySide {
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 160px);
+}
+.insightNote {
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--soft);
+  line-height: 1.75;
+}
+.insightNote h3 {
+  margin: 0;
+  color: var(--accent);
+}
+.insightNote details {
+  margin-top: 16px;
+  font-size: 13px;
+}
+#lifeOutput {
+  white-space: pre-wrap;
+}
+#aiEvidence button {
+  display: block;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  white-space: normal;
+  padding: 4px 0;
+  color: var(--accent);
+  font-size: 13px;
+}
+#moments {
+  position: relative;
+  padding-left: 22px;
+}
+#moments:before {
+  content: "";
+  position: absolute;
+  top: 27px;
+  bottom: 35px;
+  left: 6px;
+  width: 1px;
+  background: var(--link);
+}
+.moment {
+  --tone: var(--accent);
+  position: relative;
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  text-align: left;
+  align-items: center;
+  padding: 14px;
+  gap: 14px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  white-space: normal;
+  margin: 4px 0;
+}
+.moment:before {
+  content: "";
+  position: absolute;
+  left: -21px;
+  top: calc(50% - 5px);
+  background: var(--tone);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--paper);
+}
+.moment.shift {
+  --tone: #d2749d;
+}
+.moment.practice {
+  --tone: #399f95;
+}
+.moment time {
+  font:
+    13px ui-monospace,
+    monospace;
+  color: var(--muted);
+}
+.moment strong {
+  display: block;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+.moment small {
+  color: var(--muted);
+}
+.yearCover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 26px clamp(22px, 4vw, 66px);
+  margin-bottom: 26px;
+  background:
+    radial-gradient(ellipse at 77% 150%, #275564, transparent 60%),
+    linear-gradient(115deg, #151d3a, #362e68);
+  border-radius: 20px;
+  color: white;
+}
+.yearCover strong {
+  font:
+    normal clamp(54px, 6vw, 88px) / 1 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.yearCover p {
+  font-size: 17px;
+  margin: 12px 0 6px;
+}
+.yearCover small {
+  color: #ced7ef;
+}
+#yearDays {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: clamp(1px, 0.22vw, 4px);
+  width: min(100%, 460px);
+  flex: 1 1 250px;
+}
+#yearDays i {
+  background: #ffffff24;
+  aspect-ratio: 1;
+  border-radius: 30%;
+}
+#yearDays .logged {
+  background: #84e4cf;
+}
+#monthBars,
+.yearRanks {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0 20px;
+}
+#monthBars button {
+  display: grid;
+  grid-template-rows: 20px 108px 22px;
+  gap: 5px;
+  align-items: end;
+  text-align: center;
+  justify-items: center;
+  justify-content: stretch;
+  border: 0;
+  background: transparent;
+  padding: 5px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#monthBars button:hover {
+  background: var(--soft);
+}
+#monthBars span {
+  height: 100%;
+  width: min(70%, 48px);
+  display: flex;
+  align-items: end;
+  background: var(--soft);
+  border-radius: 6px;
+  overflow: hidden;
+}
+#monthBars i {
+  width: 100%;
+  background: linear-gradient(var(--focus), var(--accent));
+  border-radius: 6px 6px 0 0;
+}
+#monthBars button:disabled span {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    var(--link) 5px 6px
+  );
+}
+.yearRanks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.yearRanks section {
+  border-top: 1px solid var(--stroke);
+}
+.yearRanks button {
+  border: 0;
+  background: transparent;
+  display: flex;
+  width: 100%;
+  padding: 7px;
+  justify-content: space-between;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.yearRanks button:hover {
+  background: var(--soft);
+}
+.yearRanks b {
+  color: var(--accent);
+}
+.yearNote {
+  display: block;
+  margin-top: 20px;
+}
+#yearNote {
+  display: block;
+  margin-top: 10px;
+  width: 100%;
+}
+@media (max-width: 900px) {
+  #cosmos,
+  .storyGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  #cosmos {
+    --height: clamp(340px, 54dvh, 540px);
+  }
+  .storySide {
+    position: static;
+    max-height: none;
+    padding: 0;
+  }
+  #starDetail {
+    max-height: none;
+  }
+  #moments {
+    max-height: 50dvh;
+    overflow: auto;
+  }
+}
+@media (max-width: 640px) {
+  #monthBars {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #monthBars button {
+    grid-template-rows: 18px 56px 20px;
+  }
+  .yearRanks {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .moment {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  #sky .skyTools {
+    left: 9px;
+  }
+  .journeyBar button {
+    padding: 7px 9px;
+  }
+}
+
+.insightNote h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#annual select,
+#cosmos select {
+  min-width: 0;
+}
+#starSummary button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#starSummary .actions {
+  margin-bottom: 16px;
+}
+#starDetail .box {
+  line-height: 1.8;
+}
+#yearNote {
+  line-height: 1.8;
+  padding: 12px;
 }

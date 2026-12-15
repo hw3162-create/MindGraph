@@ -173,26 +173,31 @@ function modal(title, html) {
   $("#editor")?.flushDraft?.();
   abortChat();
   stop();
-  const active = {
-    全部日记: "日记",
-    历史问答: "AI 助手",
-    重点记忆: "重点记忆",
-    模式洞察: "模式洞察",
-    总览: "总览",
-    心灵镜像: "心灵镜像",
-  }[title];
+  const journey = ["3D 心理宇宙", "人生时间线", "年度报告"].includes(title);
+  const active = journey
+    ? title
+    : {
+        全部日记: "日记",
+        历史问答: "AI 助手",
+        重点记忆: "重点记忆",
+        模式洞察: "模式洞察",
+        总览: "总览",
+        心灵镜像: "心灵镜像",
+      }[title];
   document.body.dataset.page = active || "";
-  const page = [
-    "总览",
-    "心灵镜像",
-    "全部日记",
-    "模式洞察",
-    "历史问答",
-    "重点记忆",
-  ].includes(title);
+  const page =
+    journey ||
+    [
+      "总览",
+      "心灵镜像",
+      "全部日记",
+      "模式洞察",
+      "历史问答",
+      "重点记忆",
+    ].includes(title);
   if (dlg.open && dlg.classList.contains("page") !== page) dlg.close();
   dlg.classList.toggle("page", page);
-  dlg.classList.toggle("wide", title === "历史问答");
+  dlg.classList.toggle("wide", journey || title === "历史问答");
   $("#title").textContent = title;
   $("#body").innerHTML = html;
   if (!dlg.open) {

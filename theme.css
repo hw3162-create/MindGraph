@@ -225,7 +225,7 @@ main {
   min-height: 0;
   min-width: 0;
 }
-section {
+main > section {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   background:

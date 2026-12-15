@@ -80,3 +80,6 @@
 !demo/index.html
 !docs/PHASES-11-19.md
 !scripts/benchmark.cjs
+!journey.js
+!journey.test.js
+!cosmos.js

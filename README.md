@@ -40,6 +40,14 @@ Open [127.0.0.1:5187](http://127.0.0.1:5187/). Use this exact address and the sa
 ![Interactive counts and source drilldown](assets/insights.png)
 ![Offline recall with supporting passages](assets/assistant.png)
 
+## Three ways to revisit a journal
+
+Try these in the local app with the 90-day sample. They respect the memory switch and individual retrieval exclusions.
+
+- **3D universe** groups topics from the current graph period by category. Drag or use arrow keys to orbit, zoom with the wheel or buttons and pick a node to read its sources. Distances are visual layout choices.
+- **Life timeline** shows marked entries, first event tags, goals, recurring actions and changes in the most frequent emotion tag. A change requires two adjacent recorded days within a week, each with a unique leading tag. Cross-year items are grouped by their last date. Optional AI reflection uses up to eight previewed highlights. Verify the dates and claims against the linked entries.
+- **Year in review** shows writing days and monthly emotion mentions as a percentage of eligible entries. Select a month or ranked tag to inspect sources. Save a personal note explicitly or export a plain-text Markdown review.
+
 ## Local intelligence
 
 ![Offline architecture](assets/architecture.svg)

@@ -30,3 +30,9 @@ The file picker previews entries in page memory. Confirming a selection creates 
 The assistant starts with the current graph. The 7-day and 30-day ranges end on the latest eligible entry in the space and can extend beyond that graph. Prior messages remain visible when changing scope, but are omitted from subsequent requests. The vector shortlist balances topical matches, pinned entries and recent entries. The weekly Mirror uses eligible sources only. Its optional AI question sends a count and topic labels to the selected provider. Exported Markdown is plaintext.
 
 With BGE-M3 and local Qwen explicitly enabled, one additional eligible candidate excerpt of up to 480 characters may be checked by local Qwen. A matching quote shows text exists in that entry. It cannot prove relevance. This extra check is disabled for a remote chat provider.
+
+### 3D graph, life timeline and annual review
+
+These views use eligible entries locally and are hidden when memory is off. The timeline sends data only on **Generate reflection** with a model enabled. It sends a prompt and at most eight numbered dates and titles to the selected provider. A title can include a check-in or a short passage from a marked journal entry. Inspect the preview before sending. Only reference number ranges are checked automatically.
+
+Saved year notes are independent text in the same workspace and its backups. Editing, excluding or deleting a diary entry does not delete these notes. Clear them from the annual report or erase the space. Notes stay out of model retrieval. Markdown exports include the current observation, counts and labels in plain text. Unsaved changes to the observation can be lost on navigation.

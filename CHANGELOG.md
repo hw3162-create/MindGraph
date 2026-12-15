@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.5
+
+- Explore a perspective 3D graph with rotation, zoom, linked topics and source entries.
+- Review an offline life timeline with optional AI commentary on previewed highlights.
+- Inspect annual emotion trends, save private year notes and download Markdown reports.
+
 ## 1.0.0-rc.4
 
 - Preview imports in pages, flag possible duplicates and isolate selected entries in their own excluded draft. A broken file no longer blocks other files.

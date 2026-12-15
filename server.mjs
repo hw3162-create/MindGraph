@@ -20,6 +20,8 @@ const port = Number(process.env.MINDGRAPH_PORT || 5187),
   host = "127.0.0.1:" + port;
 const files = {
   "/accelerator.js": "accelerator.js",
+  "/journey.js": "journey.js",
+  "/cosmos.js": "cosmos.js",
   "/reflection.js": "reflection.js",
   "/language.js": "language.js",
   "/vault.js": "vault.js",

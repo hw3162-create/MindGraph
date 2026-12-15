@@ -340,6 +340,19 @@ const Engine = (() => {
         !v.log || (Array.isArray(v.log) && v.log.every((t) => dateOK(t.date))),
       );
     }
+    if (d.yearNotes !== undefined) {
+      ensure(
+        d.yearNotes &&
+          typeof d.yearNotes === "object" &&
+          !Array.isArray(d.yearNotes),
+      );
+      for (const [year, note] of Object.entries(d.yearNotes))
+        ensure(
+          /^\d{4}$/.test(year) &&
+            typeof note === "string" &&
+            note.length <= 3000,
+        );
+    }
     d.aliases ??= [];
     ensure(
       Array.isArray(d.aliases) &&

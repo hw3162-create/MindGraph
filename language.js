@@ -2,6 +2,9 @@
 let english = localStorage.mgLang === "en";
 const tr = (zh, en) => (english ? en : zh);
 const uiText = {
+  "3D 心理宇宙": "3D universe",
+  人生时间线: "Life timeline",
+  年度报告: "Year in review",
   写日记: "New entry",
   工作空间: "Workspace",
   总览: "Overview",
