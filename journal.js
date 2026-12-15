@@ -9,7 +9,7 @@ function md(s) {
     .replace(/^[-*] /gm, "• ")
     .replace(/\n/g, "<br>");
 }
-function historyView(related = false) {
+function historyView(related = false, focusId) {
   modal(
     related ? sel + " · 相关日记" : "全部日记",
     `<div class="row"><input type="search" id="find" placeholder="搜索正文、节点、标签"><select id="order"><option>按日期</option><option>最近编辑</option><option>收藏</option></select><button id="calToggle">日历</button><button id="newEntry" class="primary">写日记</button></div><div id="cal"></div><div id="entries"></div>`,
@@ -79,10 +79,12 @@ function historyView(related = false) {
           ({
             r,
             i,
-          }) => `<article class="entry"><div class="bar"><b>${r.date} ${esc(r.time || "")}</b><small>${r.updated ? "编辑于 " + esc(r.updated.slice(0, 10)) : ""} ${r.text.length} 字</small></div><div class="prose">${md(r.text)}</div>
+          }) => `<article class="entry" data-entry="${i}"><div class="bar"><b>${r.date} ${esc(r.time || "")}</b><small>${r.updated ? "编辑于 " + esc(r.updated.slice(0, 10)) : ""} ${r.text.length} 字</small></div><div class="prose">${md(r.text)}</div>
  <small>${esc((r.labels || []).map((l) => "#" + l).join(" "))}</small>
  <details><summary>节点与依据 · ${r.entities.length} 项</summary>${r.entities.map((t) => `<div>${esc(t.label)} · ${types[t.type]} · ${esc(t.source)} · ${t.confirmed ? "已核对" : "旧记录"} · ${t.start >= 0 ? "原文 " + (t.start + 1) + "–" + t.end : "用户补充"}</div>`).join("")}${(r.relations || []).map((l) => `<p>${esc(l.kind)} · ${esc(l.quote)}</p>`).join("")}</details>
- <div class="actions">${["编辑", r.favorite ? "已收藏" : "收藏", r.top ? "取消置顶" : "置顶", r.pinned ? "取消重点" : "重点记忆", r.excluded ? "恢复检索" : "禁止检索", "删除"].map((name, k) => `<button data-id="${i}" data-action="${k}">${name}</button>`).join("")}</div></article>`,
+ <div class="actions"><button data-id="${i}" data-action="0">${tr("编辑", "Edit")}</button><button data-id="${i}" data-action="1">${r.favorite ? tr("取消收藏", "Unfavorite") : tr("收藏", "Favorite")}</button>
+ ${r.top || r.pinned || r.excluded ? `<small>${[r.top && tr("已置顶", "Top"), r.pinned && tr("重点", "Pinned"), r.excluded && tr("禁止检索", "Excluded")].filter(Boolean).join(" · ")}</small>` : ""}
+ <details class="entryMore"><summary>${tr("更多", "More")}</summary>${[r.top ? "取消置顶" : "置顶", r.pinned ? "取消重点" : "重点记忆", r.excluded ? "恢复检索" : "禁止检索", "删除"].map((name, k) => `<button data-id="${i}" data-action="${k + 2}">${name}</button>`).join("")}</details></div></article>`,
         )
         .join("") +
       (!filtered.length ? "<p>没有匹配记录。</p>" : "");
@@ -122,6 +124,14 @@ function historyView(related = false) {
     render();
   };
   render();
+  if (focusId) {
+    const idx = data.rows.findIndex((r) => r.id === focusId);
+    const selected = $('[data-entry="' + idx + '"]');
+    if (selected) {
+      selected.classList.add("reading");
+      selected.scrollIntoView({ block: "center" });
+    }
+  }
 }
 const checks = ["情绪", "精力", "压力", "睡眠", "重要事件", "需要"];
 function compose(entry, draftId) {
@@ -143,16 +153,18 @@ function compose(entry, draftId) {
  ${entry ? "" : `<select aria-label="切换草稿" id="drafts"><option disabled ${draft ? "" : "selected"}>新草稿</option>${list.map((x, i) => `<option value="${i}" ${x.id === id ? "selected" : ""}>${esc(x.name || x.body.trim().slice(0, 20) || "未命名")} · ${esc(x.date || "")}</option>`).join("")}</select><button id="addDraft">＋ 新草稿</button>`}
  </div>
  <form id="editor"><input name="draftName" maxlength="60" placeholder="草稿名称（选填）" aria-label="草稿名称" value="${esc(draft?.name || "")}"><div class="row"><input name="date" aria-label="日期" type="date" required value="${esc(initial.date || today())}"><input name="time" aria-label="时间" type="time" value="${esc(initial.time || new Date().toTimeString().slice(0, 5))}"><small>${demo ? "仅修改虚构示例" : temporary ? "临时空间" : "个人空间"}</small></div>
- <input name="labels" placeholder="自定义标签，用逗号分开" value="${esc((initial.labels || []).join(", "))}">
- <details><summary>每日记录 · 可跳过</summary><div class="checkins">${checks.map((t, i) => `<label>${t}<input name="c${i}" maxlength="150" value="${esc(initial.check?.[i] || "")}"></label>`).join("")}</div></details>
- <textarea name="text" rows="8" placeholder="自由书写，支持 Markdown 标题、粗体与列表">${esc(initial.body ?? initial.text ?? "")}</textarea>
+ <textarea name="text" rows="6" aria-label="${tr("日记正文", "Journal entry")}" placeholder="${tr("写下此刻的想法…", "What’s on your mind?")}">${esc(initial.body ?? initial.text ?? "")}</textarea>
  <div class="bar"><small id="counter"></small><button type="button" id="previewMd">预览</button></div><div class="prose" id="markdown" hidden></div>
- ${entry ? "" : '<label>导入 TXT、Obsidian / Notion Markdown 或 ChatGPT conversations.json<input type="file" accept=".txt,.md,.markdown,.json" multiple><small>总计最多 3 MB，每篇 6000 字。只提取当前对话分支的用户文字，日期按 UTC。导入后默认禁止模型分析和检索。</small></label>'}
+<div class="editorOptions"><details><summary>${tr("标签与每日记录", "Tags and check-in")}</summary> <input name="labels" placeholder="自定义标签，用逗号分开" value="${esc((initial.labels || []).join(", "))}">
+ <div class="checkins">${checks.map((t, i) => `<label>${t}<input name="c${i}" maxlength="150" value="${esc(initial.check?.[i] || "")}"></label>`).join("")}</div>
+</details> ${entry ? "" : `<details id="fileOptions"><summary>${tr("从文件导入", "Import files")}</summary><label>导入 TXT、Obsidian / Notion Markdown 或 ChatGPT conversations.json<input type="file" accept=".txt,.md,.markdown,.json" multiple><small>总计最多 3 MB，每篇 6000 字。只提取当前对话分支的用户文字，日期按 UTC。导入后默认禁止模型分析和检索。</small></label></details>`}
+</div>
  <label><input type="checkbox" name="skip" ${initial.excluded ? "checked" : ""}> 禁止此篇参与模型分析及检索</label>
- <div class="bar"><button type="button" id="discard">丢弃草稿</button><button class="primary">核对节点</button></div><p role="status"></p></form>`,
+ <div class="bar editorBottom"><button type="button" id="discard">丢弃草稿</button><button class="primary">核对节点</button></div><p role="status"></p></form>`,
   );
   const f = $("#editor"),
     field = (k) => f.elements.namedItem(k);
+  field("text").focus({ preventScroll: true });
   function read() {
     return {
       id,

@@ -1,30 +1,54 @@
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("assets/instrument-serif.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: Inter;
+  src: url("assets/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
-  --ink: #202438;
-  --base: #f7f8fc;
-  --paper: #fff;
-  --soft: #f1effe;
-  --stroke: #e4e6ef;
-  --accent: #694cda;
-  --muted: #687087;
-  --link: #bec5dc;
-  --focus: #8d74dd;
-  --dot: #d9dce9;
-  --rail: 199px;
-  --detail: 315px;
+  --serif:
+    "Instrument Serif", "Source Han Serif SC", "思源宋体", "Noto Serif SC",
+    "Songti SC", SimSun, serif;
+  --sans:
+    Inter, "Source Han Sans SC", "思源黑体", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --sage: #738574;
+  --clay: #b97862;
+  --base: #f6f5f1;
+  --ink: #252824;
+  --paper: #fbfaf7;
+  --soft: #e5e9e0;
+  --stroke: #dedfd6;
+  --accent: #4a624f;
+  --muted: #656c63;
+  --link: #bec5b9;
+  --focus: #a26b54;
+  --rail: 224px;
+  --detail: 320px;
+  --railPaper: #eeeee7;
+  --primary: #526953;
+  --dot: #d9dcd4;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #eff1fa;
-  --base: #10121d;
-  --paper: #181c2b;
-  --soft: #2a2b46;
-  --stroke: #30354a;
-  --accent: #b5a5ff;
-  --muted: #adb5cf;
-  --link: #434c68;
-  --focus: #ac96ff;
-  --dot: #2b3146;
+  --base: #20241f;
+  --ink: #efeee5;
+  --paper: #252b25;
+  --soft: #343d33;
+  --stroke: #41493f;
+  --accent: #bbceb7;
+  --muted: #afb7ac;
+  --link: #5f695d;
+  --focus: #ce9379;
+  --railPaper: #1c201b;
+  --primary: #4f6752;
+  --dot: #363d34;
 }
 * {
   box-sizing: border-box;
@@ -37,10 +61,7 @@ body {
   margin: 0;
   background: var(--base);
   color: var(--ink);
-  font:
-    14px/1.6 Inter,
-    "Microsoft YaHei",
-    sans-serif;
+  font: 14px/1.65 var(--sans);
   overflow: hidden;
 }
 button,
@@ -51,7 +72,7 @@ textarea {
   font: inherit;
   border: 1px solid var(--stroke);
   background: var(--paper);
-  border-radius: 9px;
+  border-radius: 6px;
   padding: 7px 11px;
   min-width: 0;
   max-width: 100%;
@@ -84,12 +105,12 @@ button:disabled {
 }
 button.primary,
 #play {
-  background: #7053dc;
+  background: var(--primary);
   color: #fff;
   border: 0;
 }
 button.primary:hover {
-  background: #5637c4;
+  background: #415842;
 }
 .row,
 .bar {
@@ -181,7 +202,7 @@ nav small {
 #modelState b {
   width: 8px;
   height: 8px;
-  background: #48b794;
+  background: var(--sage);
   border-radius: 50%;
   margin: 5px;
 }
@@ -228,9 +249,7 @@ main {
 main > section {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  background:
-    radial-gradient(var(--dot) 0.85px, transparent 1px) 0 0/21px 21px,
-    radial-gradient(ellipse, var(--soft), transparent 68%);
+  background: var(--base);
   min-height: 0;
   overflow: hidden;
 }
@@ -292,7 +311,7 @@ kbd {
   fill: color-mix(in srgb, var(--tone) 21%, var(--paper));
 }
 .chosen {
-  fill: color-mix(in srgb, var(--tone) 83%, #37256f);
+  fill: color-mix(in srgb, var(--tone) 55%, #263829);
 }
 #map text {
   pointer-events: none;
@@ -362,10 +381,10 @@ footer button {
   flex: 1;
 }
 #bars i.used {
-  background: #a399eb;
+  background: var(--link);
 }
 #bars i.mark {
-  background: #6b53d3;
+  background: var(--sage);
 }
 #timeRange {
   position: absolute;
@@ -466,7 +485,7 @@ dialog {
   box-shadow: 0 20px 100px #14162b29;
 }
 dialog::backdrop {
-  background: #191e3745;
+  background: #29352945;
   backdrop-filter: blur(4px);
 }
 #body {
@@ -520,7 +539,7 @@ textarea {
 }
 @media (max-width: 1190px) {
   :root {
-    --rail: 64px;
+    --rail: 210px;
     --detail: 292px;
   }
 }
@@ -591,8 +610,8 @@ body.slim nav button {
   body:not(.slim) nav {
     position: fixed;
     inset: 0 auto 0 0;
-    z-index: 5;
-    width: 195px;
+    z-index: 8;
+    width: 210px;
     box-shadow: 10px 0 100vw #17172a55;
   }
   body:not(.slim) {

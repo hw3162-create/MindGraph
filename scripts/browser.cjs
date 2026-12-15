@@ -1,7 +1,8 @@
 // Isolated contexts and synthetic data only. Never attach to a user profile.
 const assert = require("node:assert/strict"),
   pw = require("playwright-core");
-const origin = "http://127.0.0.1:5187/";
+const origin =
+  "http://127.0.0.1:" + Number(process.env.MINDGRAPH_PORT || 5187) + "/";
 async function run(name) {
   const b = await pw[name].launch(
     process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {},
@@ -27,6 +28,7 @@ async function run(name) {
         external.push(r.url());
     });
     await p.goto(origin);
+    await p.click("#network");
     const tab = p.locator('#map [tabindex="0"]');
     await tab.focus();
     const first = await tab.getAttribute("data-index");

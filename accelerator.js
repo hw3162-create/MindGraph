@@ -86,8 +86,8 @@ const FastMap = (() => {
       if (!w || !h) return false;
       const count = (springs.length * 2 + points.length) * 7;
       if (coords.length < count) coords = new Float32Array(count);
-      const link = night() ? [0.48, 0.54, 0.74] : [0.49, 0.54, 0.72],
-        active = night() ? [0.82, 0.77, 1] : [0.36, 0.22, 0.8],
+      const link = night() ? [0.56, 0.64, 0.56] : [0.43, 0.51, 0.44],
+        active = night() ? [0.85, 0.63, 0.49] : [0.62, 0.38, 0.28],
         name = points[hover]?.label || sel;
       let n = 0;
       function push(p, r, color, a) {

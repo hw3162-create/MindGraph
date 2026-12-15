@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.6
+
+- Redesigned Today as a writing and reading space. Grouped existing tools under five primary destinations and simplified the journal editor.
+- Updated light and dark themes, graph and 3D rendering, the logo and the read-only demo. Bundled Latin typefaces locally.
+- Preserved the workspace format, retrieval rules and model permissions.
+
 ## 1.0.0-rc.5
 
 - Explore a perspective 3D graph with rotation, zoom, linked topics and source entries.

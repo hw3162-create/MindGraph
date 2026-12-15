@@ -1,4 +1,6 @@
 const icons = {
+  pen: "M16 4l4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15zM4 21h16",
+  review: "M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 14h3m2 0h3M8 17h3",
   orbit:
     "M21 12a9 9 0 1 1 0-.1M7 9C-7 21 6 22 15 15S26 2 17 6M14 12a2 2 0 1 1 0-.1",
   path: "M7 5h9a4 4 0 0 1 0 8H7a3 3 0 0 0 0 6h10M7 5a2 2 0 1 1 0-.1M21 19a2 2 0 1 1 0-.1",
@@ -57,6 +59,19 @@ document.addEventListener("click", (e) => {
     document.body.classList.add("slim");
 });
 document.onkeydown = (e) => {
+  if (
+    dlg.open &&
+    dlg.classList.contains("page") &&
+    e.key === "n" &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    !e.target.matches("input,textarea,select")
+  ) {
+    e.preventDefault();
+    compose();
+    return;
+  }
   if (dlg.open && e.key === "Escape" && dlg.classList.contains("page")) {
     dlg.close();
     return;
@@ -146,9 +161,7 @@ function renderTime() {
       return "<span>" + (crossesYear ? iso(d) : iso(d).slice(5)) + "</span>";
     })
     .join("");
-  $("#pageName").textContent = kind === "time" ? "时间演化" : "心理图谱";
-  $("#network").classList.toggle("active", kind !== "time");
-  $("#timeNav").classList.toggle("active", kind === "time");
+  updateRoute();
   document
     .querySelectorAll("[data-view]")
     .forEach((b) => b.classList.toggle("active", b.dataset.view === kind));
@@ -156,6 +169,7 @@ function renderTime() {
 }
 function view(v) {
   dlg.close();
+  document.body.dataset.page = "";
   stop();
   kind = v;
   clustered = v === "cluster";
@@ -320,19 +334,183 @@ async function generateReflection() {
   }
 }
 
-function overview() {
-  modal(
-    "总览",
-    `<p>${demo ? "虚构示例" : "个人空间"} · 共 ${data.rows.length} 篇日记</p><h3>当前时段 · ${shown.length} 篇</h3>${nodes
-      .slice(0, 8)
-      .map(
-        (n, i) =>
-          `<button class="flat" onclick="dlg.close();pick(${i});fit()">${esc(n.label)} · ${n.refs.length}</button>`,
-      )
-      .join(
-        "",
-      )}<h3>最近记录</h3>${refs(shown.slice(0, 3)) || "当前时段没有日记。"}`,
+// A small landscape drawn from layered contours. No remote artwork or diary input.
+function dayPrint() {
+  let seed = 435;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function ridge(height, tone, layer) {
+    const points = [];
+    let rough = 0;
+    for (let x = 0; x <= 560; x += 2) {
+      rough = rough * 0.87 + (rnd() - 0.48) * 2.6;
+      const y = height(x) + rough + Math.sin(x / 9) * 1.2;
+      points.push([x, Math.round(y)]);
+    }
+    const path = "M" + points.map(([x, y]) => x + " " + y).join("L");
+    let ink = "";
+    if (layer > 0)
+      for (const [x, y] of points) {
+        const length = 8 + rnd() * 28;
+        ink +=
+          "M" +
+          x +
+          " " +
+          y +
+          "l" +
+          Math.floor(-length * 0.54) +
+          " " +
+          Math.ceil(length);
+      }
+    return `<path fill="${tone}" d="${path}V270H0Z"/><path stroke="#f7f4e9" stroke-width=".6" opacity=".27" d="${ink}"/>`;
+  }
+  function pine(x, y, h, col) {
+    let d = `M${x} ${y}v-${h}`;
+    for (let i = 3; i < h * 0.91; i += 1.3)
+      for (const sign of [-1, 1]) {
+        const w = Math.round(sign * (0.36 + rnd() * 0.68) * i * 0.22);
+        d +=
+          "M" +
+          x +
+          " " +
+          Math.round(y - h + i) +
+          "l" +
+          w +
+          " " +
+          Math.round(Math.abs(w) * 0.45);
+      }
+    return `<path d="${d}" stroke="${col}" stroke-width="1.55" fill="none"/>`;
+  }
+  const far = ridge(
+    (x) => 140 - 30 * Math.sin(x / 58) - 0.04 * x,
+    "#deddd0",
+    0,
   );
+  const middle = ridge(
+    (x) => 143 + 27 * Math.sin(x / 60) - 0.06 * x,
+    "#b5bfae",
+    1,
+  );
+  const shore = (x) => 177 + 26 * Math.cos((x - 340) / 79) - x * 0.026;
+  const close = (x) => 224 - 42 * Math.sin((x - 348) / 105);
+  let grove = "",
+    water = "";
+  for (let x = 10; x < 560; x += 4 + rnd() * 4)
+    grove += pine(
+      Math.floor(x),
+      Math.floor(shore(x)) + 6,
+      Math.round(9 + rnd() * 24),
+      "#748878",
+    );
+  for (let i = 0; i < 99; i++)
+    water += `<path d="M${Math.floor(545 * rnd())} ${Math.round(200 + 70 * rnd())}h${Math.ceil(rnd() * 68)}"/>`;
+  const trees = [400, 428, 452, 462, 509, 522, 543]
+    .map((x, i) =>
+      pine(
+        x,
+        Math.floor(close(x)) + 10,
+        [50, 67, 117, 83, 73, 90, 61][i],
+        "#425e50",
+      ),
+    )
+    .join("");
+  return `<svg class="dayPrint" viewBox="0 0 560 270" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+  <defs><linearGradient id="veil"><stop stop-color="black"/><stop offset=".33" stop-color="white"/><stop offset=".91" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>
+  <linearGradient id="drift" x2="0" y2="1"><stop offset=".68" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>
+  <mask id="hills"><rect width="560" height="270" fill="url(#veil)"/></mask><mask id="driftMask"><rect width="560" height="270" fill="url(#drift)"/></mask></defs>
+  <g mask="url(#hills)"><g mask="url(#driftMask)">
+  <circle cx="349" cy="83" r="42" fill="#c48063"/>
+  ${far}${middle}${grove}${ridge(shore, "#748878", 1)}
+  <path fill="#dedfd3" d="M0 199H560V270H0Z"/><g stroke="#f8f5ee" stroke-width="1.2">${water}</g>
+  ${trees}${ridge(close, "#425e50", 1)}
+  <path fill="none" stroke="#495c50" stroke-width="1.35" stroke-linecap="round" d="M178 73q6-1 9 4 3-6 10-6M211 58q4-1 7 2 2-4 8-4M233 72q3-1 6 2 2-4 7-4"/>
+  </g></g></svg>`;
+}
+function overview() {
+  const date = today(),
+    current = new Date(date + "T12:00:00");
+  const dateText = current.toLocaleDateString(english ? "en-US" : "zh-CN", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  const recent = data.rows.slice(0, 3);
+  const items = nodes.slice(0, 6);
+  const positions = [
+    [141, 101],
+    [53, 38],
+    [237, 40],
+    [60, 164],
+    [258, 142],
+    [172, 202],
+  ];
+  const pairs = edges.flatMap(({ pair }) => {
+    const [a, b] = pair.map((name) => items.findIndex((n) => n.label === name));
+    if (a < 0 || b < 0) return [];
+    const [x1, y1] = positions[a],
+      [x2, y2] = positions[b];
+    return [`<path d="M${x1} ${y1}L${x2} ${y2}"/>`];
+  });
+  const mini = items
+    .map((n, i) => {
+      const [x, y] = positions[i],
+        r = i === 0 ? 11 : 5 + Math.round(Math.sqrt(n.refs.length) / 2);
+      return `<g role="button" tabindex="0" data-topic="${i}" aria-label="${esc(n.label)}" transform="translate(${x} ${y})"><circle fill="transparent" r="22"/><circle fill="${colors[n.type]}" r="${r}" stroke="var(--base)" stroke-width="2"/><text text-anchor="middle" y="${i === 1 || i === 2 ? -15 : 23}">${esc(n.label.length > 7 ? n.label.slice(0, 6) + "…" : n.label)}</text></g>`;
+    })
+    .join("");
+  modal(
+    "今天",
+    `<div id="dayPage">
+  <section class="dayLead"><div><time datetime="${date}">${esc(dateText)}</time>
+  <h2 tabindex="-1" autofocus>${tr("今天，想写点什么？", "What’s on your mind?")}</h2>
+  <button class="primary" id="beginEntry" onclick="compose()">${icon("pen")}${data.drafts.some((d) => !d.entryId) ? tr("继续写日记", "Continue writing") : tr("写日记", "New entry")}<kbd>N</kbd></button></div>${dayPrint()}</section>
+  <div class="dayColumns"><section><div class="bar"><h3>${tr("最近的日记", "Recent entries")}</h3><button class="flat" onclick="historyView()">${tr("全部日记", "All entries")} ↗</button></div>
+  <div id="recentNotes">${
+    recent
+      .map((r, i) => {
+        const d = new Date(r.date + "T12:00:00");
+        return `<button class="noteRow" data-recent="${i}"><time datetime="${r.date}"><b>${r.date.slice(-2)}</b><small>${d.toLocaleDateString(english ? "en-US" : "zh-CN", { month: "short" })}</small></time><span><span class="excerpt">${esc(r.text)}</span><small>${
+          r.tags
+            .slice(0, 3)
+            .map((t) => esc(t[0]))
+            .join("　·　") || esc(r.date)
+        }</small></span><i>↗</i></button>`;
+      })
+      .join("") ||
+    `<p class="emptyDay">${tr("写下第一篇日记后，可以在这里翻阅。", "Your first entry will appear here.")}</p>`
+  }</div>
+  </section><section><div class="bar"><h3>${tr("心理图谱", "Mind map")}</h3><button class="flat" onclick="view('network')">${tr("展开", "Explore")} ↗</button></div>
+  ${
+    items.length
+      ? `<svg id="dayMap" viewBox="0 0 320 236"><g fill="none" stroke="var(--link)" stroke-width="1.1">${pairs.join("")}</g>${mini}</svg>
+  <p class="mapCaption">${tr("当前时段", "Current period")}　·　${shown.length} ${tr("篇日记", "entries")}</p>`
+      : `<p class="emptyDay">${tr("核对日记里的节点，就能从这里看见它们的关联。", "Review topics in a journal entry to see connections.")}</p>`
+  }
+  </section></div></div>`,
+  );
+  $("#recentNotes").onclick = (e) => {
+    const row = e.target.closest("[data-recent]");
+    if (row) historyView(false, recent[+row.dataset.recent].id);
+  };
+  if (items.length) {
+    const openTopic = (e) => {
+      const t = e.target.closest("[data-topic]");
+      if (!t) return;
+      const name = items[+t.dataset.topic].label;
+      view("network");
+      filter = -1;
+      minCount = 1;
+      $("#search").value = "";
+      pick(nodes.findIndex((n) => n.label === name));
+    };
+    $("#dayMap").onclick = openTopic;
+    $("#dayMap").onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openTopic(e);
+      }
+    };
+  }
 }
 function toolsPanel() {
   modal(

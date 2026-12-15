@@ -7,7 +7,7 @@ const uiText = {
   年度报告: "Year in review",
   写日记: "New entry",
   工作空间: "Workspace",
-  总览: "Overview",
+  回顾: "Review",
   心理图谱: "Mind map",
   日记: "Journal",
   时间演化: "Timeline",
@@ -119,7 +119,7 @@ const uiText = {
 const originals = new WeakMap();
 function localize(root) {
   const scope =
-    "nav span,nav small,.group button,footer b,footer option,footer button,#mode,#pageName,#legend button,aside h3,aside>.bar small,aside>.bar .tag,aside>button,aside>small,aside button[onclick^='edit'],#title,#body button:not(.threads button,[data-source],[data-turn]),#order option";
+    "nav span,nav small,#beginEntry,#writeNow span,.group button,footer b,footer option,footer button,#mode,#pageName,#legend button,aside h3,aside>.bar small,aside>.bar .tag,aside>button,aside>small,aside button[onclick^='edit'],#title,#body button:not(.threads button,[data-source],[data-turn]),#order option";
   const targets = [...root.querySelectorAll(scope)];
   if (root.matches?.(scope)) targets.push(root);
   for (const el of targets)
@@ -153,6 +153,7 @@ function changeLanguage() {
   localStorage.mgLang = english ? "en" : "zh";
   applyLanguage();
   if (data) {
+    if (dlg.open && dlg.dataset.surface === "今天") overview();
     renderTime();
     detail();
   }

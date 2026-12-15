@@ -1,16 +1,49 @@
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("assets/instrument-serif.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: Inter;
+  src: url("assets/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --serif:
+    "Instrument Serif", "Source Han Serif SC", "思源宋体", "Noto Serif SC",
+    "Songti SC", SimSun, serif;
+  --sans:
+    Inter, "Source Han Sans SC", "思源黑体", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --sage: #738574;
+  --clay: #b97862;
+  --base: #f6f5f1;
+  --ink: #252824;
+  --paper: #fbfaf7;
+  --soft: #e5e9e0;
+  --stroke: #dedfd6;
+  --accent: #4a624f;
+  --muted: #656c63;
+  --link: #bec5b9;
+  --focus: #a26b54;
+  --rail: 224px;
+  --detail: 320px;
+  --railPaper: #eeeee7;
+  --primary: #526953;
+  --dot: #d9dcd4;
+  color-scheme: light;
+}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: #f4f6fb;
-  color: #242844;
-  font:
-    15px/1.6 "Segoe UI",
-    "Microsoft YaHei",
-    sans-serif;
-  --purple: #6352c5;
-  --line: #e1e4f1;
+  background: var(--base);
+  color: var(--ink);
+  font: 15px/1.6 var(--sans);
+  --line: var(--stroke);
 }
 header,
 header strong,
@@ -31,10 +64,10 @@ footer {
 header {
   padding: 16px max(5%, calc(50% - 610px));
   border-bottom: 1px solid var(--line);
-  background: white;
+  background: var(--base);
 }
 strong {
-  font: 700 24px Georgia;
+  font: 400 29px/1 var(--serif);
   letter-spacing: -1px;
   gap: 10px !important;
 }
@@ -49,12 +82,12 @@ button {
   background: none;
   border: 0;
   padding: 7px 14px;
-  border-radius: 10px;
+  border-radius: 5px;
   font-size: 14px;
 }
 a:hover,
 button:hover {
-  color: var(--purple);
+  color: var(--accent);
 }
 main {
   width: min(90%, 1220px);
@@ -65,7 +98,7 @@ main {
 }
 .intro p {
   max-width: 380px;
-  color: #59617a;
+  color: var(--muted);
 }
 h1,
 h2,
@@ -73,12 +106,12 @@ p {
   margin: 0;
 }
 h1 {
-  font-size: clamp(24px, 3vw, 36px);
+  font: 500 clamp(28px, 3.6vw, 46px) / 1.38 var(--serif);
   line-height: 1.35;
   letter-spacing: -0.04em;
 }
 small {
-  color: var(--purple);
+  color: var(--accent);
   font-weight: 600;
   letter-spacing: 0.09em;
 }
@@ -86,31 +119,27 @@ small {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(290px, 30%);
   border: 1px solid var(--line);
-  border-radius: 24px;
-  background: white;
+  border-radius: 5px;
+  background: var(--base);
   overflow: hidden;
-  box-shadow: 0 16px 52px #24284409;
 }
 section {
   min-width: 0;
   padding: 20px 24px;
-  background:
-    radial-gradient(#d6daed 0.8px, transparent 0.9px) 0 0/18px 18px,
-    radial-gradient(ellipse, #ece9fb88, transparent 70%),
-    #fcfcff;
+  background: var(--base);
 }
 #tabs {
   display: inline-flex;
   gap: 4px;
-  background: white;
+  background: var(--base);
   border: 1px solid var(--line);
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 5px;
 }
 [aria-pressed="true"],
 #locale {
-  background: #efedff;
-  color: #5543b7;
+  background: var(--soft);
+  color: var(--accent);
 }
 #map {
   display: block;
@@ -124,28 +153,28 @@ section {
 }
 #map g:hover .node,
 #map g:focus-visible .node {
-  stroke: #42389a;
+  stroke: var(--accent);
   stroke-width: 3px;
 }
 text {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   text-anchor: middle;
   pointer-events: none;
 }
 .time {
   font-size: 14px;
-  color: #595b78;
+  color: var(--muted);
 }
 input {
   min-width: 0;
   flex: 1;
-  accent-color: var(--purple);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 #play,
 footer a {
-  background: var(--purple);
+  background: var(--accent);
   color: white;
   font-weight: 600;
 }
@@ -161,13 +190,13 @@ aside {
   min-width: 0;
 }
 h2 {
-  font-size: 30px;
+  font: 500 34px/1.25 var(--serif);
   margin: 8px 0;
-  color: #35305d;
+  color: var(--accent);
 }
 #frequency {
   font-size: 14px;
-  color: #626781;
+  color: var(--muted);
   padding-bottom: 16px;
 }
 #entries {
@@ -180,36 +209,37 @@ article {
   border-top: 1px solid var(--line);
 }
 article p {
+  font: 400 16px var(--serif);
   line-height: 1.85;
 }
 article button {
   padding: 4px 9px;
   font-size: 12px;
   margin: 10px 5px 0 0;
-  background: #f0f3fa;
-  color: #555e7b;
+  background: var(--soft);
+  color: var(--muted);
 }
 time {
   font:
     12px Consolas,
     monospace;
-  color: #747898;
+  color: var(--muted);
   display: block;
   margin: 0 0 8px;
 }
 footer {
   font-size: 13px;
-  color: #616983;
+  color: var(--muted);
   padding: 24px 0 32px;
 }
 footer a {
   padding: 10px 18px;
-  border-radius: 12px;
+  border-radius: 5px;
   text-align: center;
   flex: none;
 }
 footer a:hover {
-  background: #4733a8;
+  background: var(--accent);
   color: white;
 }
 @media (max-width: 800px) {

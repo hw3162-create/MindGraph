@@ -58,14 +58,14 @@ function cosmos() {
     data.edits,
   );
   const palette = [
-    "#b8a0ff",
-    "#86c6ff",
-    "#ffc28e",
-    "#ff9bca",
-    "#73e5ce",
-    "#79dced",
-    "#f6d392",
-    "#eaa3ff",
+    "#b7c8aa",
+    "#dc9e83",
+    "#b5abc7",
+    "#dfbc8b",
+    "#87b7aa",
+    "#9bb2b3",
+    "#d6aca1",
+    "#c5c594",
   ];
   modal(
     "3D 心理宇宙",
@@ -123,10 +123,10 @@ function cosmos() {
     sky.scale(d, d);
     let seed = 719;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < (w * h) / 600; i++) {
+    for (let i = 0; i < (w * h) / 1400; i++) {
       const x = rand() * w,
         y = rand() * h;
-      sky.fillStyle = "rgba(202,222,255," + (0.1 + rand() * 0.64) + ")";
+      sky.fillStyle = "rgba(204,211,194," + (0.1 + rand() * 0.64) + ")";
       sky.beginPath();
       sky.arc(x, y, rand() ** 4 * 1.15 + 0.25, 0, tau);
       sky.fill();
@@ -143,7 +143,7 @@ function cosmos() {
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(bg, 0, 0, w, h);
     const projectedScale = Math.min(w, h) * zoom;
-    ctx.strokeStyle = "rgba(181,195,255,.13)";
+    ctx.strokeStyle = "rgba(210,211,192,.13)";
     ctx.lineWidth = 1;
     for (const angle of [-0.4, 0.46]) {
       ctx.beginPath();
@@ -175,10 +175,10 @@ function cosmos() {
         ctx.lineTo(q.x, q.y);
       }
       ctx.strokeStyle = highlight
-        ? "rgba(183,226,255,.72)"
+        ? "rgba(233,212,178,.72)"
         : links.length > 350
-          ? "rgba(159,176,255,.055)"
-          : "rgba(159,176,255,.23)";
+          ? "rgba(186,201,181,.055)"
+          : "rgba(186,201,181,.23)";
       ctx.lineWidth = highlight ? 1.4 : 0.8;
       ctx.stroke();
     }
@@ -190,12 +190,6 @@ function cosmos() {
       const r = stars.length > 180 && !selected ? p.r * 0.55 : p.r;
       ctx.globalAlpha = nearby.has(p.i) ? 1 : Math.min(0.92, 0.72 + p.z * 0.28);
       if (stars.length < 160 || selected) {
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.6);
-        g.addColorStop(0, col + "98");
-        g.addColorStop(1, col + "00");
-        ctx.fillStyle = g;
-        circle(p, r * 3.6);
-        ctx.fill();
         const body = ctx.createRadialGradient(
           p.x - r * 0.35,
           p.y - r * 0.4,
@@ -204,16 +198,16 @@ function cosmos() {
           p.y,
           r,
         );
-        body.addColorStop(0, "#ffffff");
+        body.addColorStop(0, col);
         body.addColorStop(0.45, col);
-        body.addColorStop(1, col + "9b");
+        body.addColorStop(1, col + "ae");
         ctx.fillStyle = body;
       } else ctx.fillStyle = col;
       circle(p, r);
       ctx.fill();
       if (selected) {
         circle(p, r + 5);
-        ctx.strokeStyle = "#edfaff";
+        ctx.strokeStyle = "#fcf1d6";
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
@@ -246,9 +240,9 @@ function cosmos() {
       )
         continue;
       ctx.lineWidth = 4;
-      ctx.strokeStyle = "#111932";
+      ctx.strokeStyle = "#22332d";
       ctx.strokeText(label, x, y);
-      ctx.fillStyle = main ? "white" : nearby.has(p.i) ? "#ebf5ff" : "#c0c9e5";
+      ctx.fillStyle = main ? "white" : nearby.has(p.i) ? "#f3ede1" : "#c4ccbd";
       ctx.fillText(label, x, y);
       boxes.push({ x, y, half });
     }
@@ -278,7 +272,7 @@ function cosmos() {
       pause();
       return;
     }
-    if (last) yaw += Math.min(t - last, 60) * 0.00018;
+    if (last) yaw += Math.min(t - last, 60) * 0.000105;
     last = t;
     draw();
     frame = requestAnimationFrame(animate);

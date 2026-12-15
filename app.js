@@ -9,14 +9,14 @@ const esc = (s) =>
     .replaceAll('"', "&quot;");
 const types = Engine.kinds,
   colors = [
-    "#9B7EDE",
-    "#6495ED",
-    "#F1A66A",
-    "#E882AD",
-    "#46B8A7",
-    "#428b9a",
-    "#c48b60",
-    "#9474b1",
+    "#859888",
+    "#B97862",
+    "#9187a4",
+    "#bd9370",
+    "#638c89",
+    "#8697a5",
+    "#aa7f82",
+    "#858660",
   ];
 const words = [
   "焦虑 紧张 快乐 开心 平静 放松 难过 愤怒 失落 疲惫 孤独 害怕 压力 委屈 担心 烦躁 安心",
@@ -173,36 +173,60 @@ function modal(title, html) {
   $("#editor")?.flushDraft?.();
   abortChat();
   stop();
-  const journey = ["3D 心理宇宙", "人生时间线", "年度报告"].includes(title);
-  const active = journey
-    ? title
-    : {
-        全部日记: "日记",
-        历史问答: "AI 助手",
-        重点记忆: "重点记忆",
-        模式洞察: "模式洞察",
-        总览: "总览",
-        心灵镜像: "心灵镜像",
-      }[title];
-  document.body.dataset.page = active || "";
-  const page =
-    journey ||
-    [
-      "总览",
-      "心灵镜像",
-      "全部日记",
-      "模式洞察",
-      "历史问答",
-      "重点记忆",
-    ].includes(title);
+  const routes = {
+    今天: "今天",
+    全部日记: "日记",
+    重点记忆: "日记",
+    "3D 心理宇宙": "心理图谱",
+    人生时间线: "人生时间线",
+    心灵镜像: "回顾",
+    模式洞察: "回顾",
+    年度报告: "回顾",
+    历史问答: "AI 助手",
+  };
+  const route = Object.hasOwn(routes, title) ? routes[title] : null;
+  const page = !!route;
   if (dlg.open && dlg.classList.contains("page") !== page) dlg.close();
   dlg.classList.toggle("page", page);
-  dlg.classList.toggle("wide", journey || title === "历史问答");
-  $("#title").textContent = title;
-  $("#body").innerHTML = html;
+  dlg.classList.toggle("wide", page);
+  dlg.dataset.surface = route ? title : "";
+  document.body.dataset.page = route || "";
+  updateRoute();
+  $("#title").textContent = route && route !== "心理图谱" ? route : title;
+  const tabs = {
+    日记: [
+      ["全部日记", "historyView()"],
+      ["重点记忆", "memories()"],
+    ],
+    回顾: [
+      ["心灵镜像", "mirror()"],
+      ["模式洞察", "patterns()"],
+      ["年度报告", "yearBook()"],
+    ],
+    心理图谱: [
+      ["心理图谱", "view('network')"],
+      ["3D 心理宇宙", "cosmos()"],
+    ],
+  }[route];
+  const switcher = tabs
+    ? `<div class="pageTabs">${tabs.map(([name, action]) => `<button onclick="${action}" ${title === name ? 'aria-current="page"' : ""}>${name}</button>`).join("")}</div>`
+    : "";
+  $("#body").innerHTML = switcher + html;
   if (!dlg.open) {
     if (page) dlg.show();
     else dlg.showModal();
   }
   dlg.scrollTop = 0;
+}
+function updateRoute() {
+  const route = document.body.dataset.page || "心理图谱";
+  for (const b of document.querySelectorAll("nav [data-route]")) {
+    if (b.dataset.route === route) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+  $("#pageName").textContent =
+    route === "心理图谱" && kind === "time" && !document.body.dataset.page
+      ? "时间演化"
+      : route;
+  $("main").inert = $("aside").inert = !!document.body.dataset.page;
 }

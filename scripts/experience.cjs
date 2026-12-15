@@ -30,8 +30,30 @@ async function check(engine) {
     await p.goto(origin);
     await p.waitForSelector("#map [data-index]");
     assert.equal(await p.locator("#ticks > span").count(), 3);
+    await p.waitForSelector("#beginEntry");
+    await p.evaluate(() => document.fonts.ready);
+    assert.equal(await p.locator("nav [data-route]").count(), 7);
     await snap("home");
-    await p.click('nav [onclick="cosmos()"]');
+    await p.click("#lang");
+    await p.click("#theme");
+    await p.waitForSelector('html[data-theme="dark"] #dayPage');
+    await snap("homeDark");
+    await p.click("#theme");
+    await p.click("#lang");
+    await p.click("[data-recent='0']");
+    await p.waitForSelector(".entry.reading");
+    await snap("journal");
+    await p.locator(".entryMore summary").first().click();
+    await p.locator(".entryMore [data-action='3']").first().click();
+    assert.ok(await p.evaluate(() => data.rows[0].pinned));
+    await p.click('.pageTabs [onclick="memories()"]');
+    await p.waitForSelector('dialog[data-surface="重点记忆"]');
+    await p.click("#todayNav");
+    await p.click('#dayMap [data-topic="1"]');
+    await p.waitForFunction(() => !dlg.open && sel === nodes[1].label);
+    await p.click("#network");
+    await snap("map");
+    await p.click("#cosmosNav");
     await p.waitForSelector("#sky canvas");
     await snap("cosmos");
     const sky = p.locator("#sky canvas");
@@ -91,7 +113,7 @@ async function check(engine) {
       data.noMemory = false;
     });
     await p.setViewportSize({ width: 390, height: 820 });
-    for (const fn of ["cosmos", "lifeStory", "yearBook"]) {
+    for (const fn of ["overview", "cosmos", "lifeStory", "yearBook"]) {
       await p.evaluate((k) => window[k](), fn);
       await p.waitForFunction(() => dlg.clientWidth > 0);
       assert.ok(
@@ -100,6 +122,13 @@ async function check(engine) {
       );
       await snap("mobile" + fn);
     }
+    await p.click('header [data-icon="panel"]');
+    await p.click("#todayNav");
+    await p.waitForSelector("#dayPage");
+    await p.click('header [data-icon="panel"]');
+    await p.click('nav [data-route="日记"]');
+    await p.waitForSelector("#entries");
+    await snap("journalMobile");
     await p.setViewportSize({ width: 1440, height: 900 });
     await p.evaluate(() => dlg.close());
     await p.click("#tour");
@@ -113,6 +142,11 @@ async function check(engine) {
     );
     await p.click("#lang");
     await p.click("nav [onclick='mirror()']");
+    await p.click('.pageTabs [onclick="patterns()"]');
+    await snap("insights");
+    await p.click('.pageTabs [onclick="yearBook()"]');
+    await p.waitForSelector("#annual");
+    await p.click('.pageTabs [onclick="mirror()"]');
     await p.waitForSelector("#reflection");
     await snap("mirror");
     await p.fill("#reflection", "虚构的观察");
@@ -128,8 +162,11 @@ async function check(engine) {
       mimeType: "text/markdown",
       buffer: Buffer.from("---\ndate: 2026-01-18\n---\n散步"),
     };
+    await snap("writing");
+    await p.click("#fileOptions summary");
     await p.setInputFiles("#editor input[type=file]", sample);
     await p.click("#cancelImport");
+    await snap("editor");
     assert.equal(await p.inputValue("#editor textarea"), "虚构的原稿");
     assert.equal(await p.isChecked("#editor [name=skip]"), false);
     await p.setInputFiles("#editor input[type=file]", [
@@ -287,6 +324,8 @@ async function check(engine) {
     demo.on("pageerror", (e) => errors.push(e.message));
     await demo.route("**/*", (r) => {
       const f = new URL(r.request().url()).pathname.slice(1);
+      if (["assets/inter.woff2", "assets/instrument-serif.woff2"].includes(f))
+        return r.fulfill({ path: path.resolve(f) });
       if (!["index.html", "demo.css", "demo.js"].includes(f)) {
         errors.push("unexpected request " + f);
         return r.abort();

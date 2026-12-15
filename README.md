@@ -7,7 +7,7 @@
 
 Explore a fictional 90-day journal, select a node and trace its connections back to individual entries. Compare two periods or follow a topic as you drag the timeline. The demo works in English and Simplified Chinese. The local app has English navigation and key controls. Some prompts, the sample journal and built-in analysis remain in Chinese.
 
-![Timeline playback with fictional entries](assets/timeline.gif)
+![Today, with recent entries and a small interactive map](assets/today.jpg)
 
 ## Quick start
 
@@ -27,6 +27,8 @@ Open [127.0.0.1:5187](http://127.0.0.1:5187/). Use this exact address and the sa
 
 ## Explore the workspace
 
+Start on **Today** to write or reopen a recent entry. The five main destinations are Today, Journal, Mind map, Life timeline and Review. Assistant and Settings sit below the divider. Open Journal for Memory, Mind map for time controls and 3D, and Review for weekly reflections, insights and annual reports.
+
 | Area | What to try |
 | --- | --- |
 | Journal · 日记 | Switch to 我的空间. Keep multiple named drafts. Write with headings, bold text or lists. Add an optional check-in, review evidence and edit labels. Find notes by keyword, calendar or favorite. |
@@ -36,9 +38,7 @@ Open [127.0.0.1:5187](http://127.0.0.1:5187/). Use this exact address and the sa
 | Memory · 重点记忆 | Star sources, adjust ranking, add grounded notes or merge aliases reversibly. Exclude individual records from future recall. |
 | Assistant · AI 助手 | Ask “什么时候提到散步？” and inspect the retrieval path. Search the current graph, the last 7 or 30 days ending on the latest eligible entry, pinned entries or all eligible entries. Changing the range clears prior turns from future model requests. Save a conversation or a reflection only when you want it retained. |
 
-![Journal calendar using sample data](assets/journal.png)
-![Interactive counts and source drilldown](assets/insights.png)
-![Offline recall with supporting passages](assets/assistant.png)
+![Mind map and original passages](assets/quiet-map.jpg)
 
 ## Three ways to revisit a journal
 
@@ -69,6 +69,10 @@ Counts describe writing patterns. They do not measure mental health or prove cau
 - Open **?** for a tour. Use **Mirror** to check a seven-day observation against its sources, revise it and save or export it.
 - Import extracted Markdown files from Obsidian or Notion. For small ChatGPT exports, select `conversations.json`. Only user text from the active branch is imported. Preview files before saving. Same-date matches in entries, drafts and this batch are unchecked by default after whitespace normalization. You can include them manually. Confirm to create a separate draft excluded from model calls and retrieval by default.
 - Review [packaging instructions, test results and limitations](docs/PHASES-11-19.md).
+
+## Typography
+
+Instrument Serif and Inter are served locally. See the [Instrument Serif license](assets/Instrument-OFL.txt) and [Inter license](assets/Inter-OFL.txt). Chinese text uses locally installed Source Han Serif and Sans, falling back to Noto CJK or the system fonts. The app makes no external font requests.
 
 ## Development
 

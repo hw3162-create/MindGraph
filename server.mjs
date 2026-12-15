@@ -19,6 +19,8 @@ const endpoint = configuredEndpoint();
 const port = Number(process.env.MINDGRAPH_PORT || 5187),
   host = "127.0.0.1:" + port;
 const files = {
+  "/assets/inter.woff2": "assets/inter.woff2",
+  "/assets/instrument-serif.woff2": "assets/instrument-serif.woff2",
   "/accelerator.js": "accelerator.js",
   "/journey.js": "journey.js",
   "/cosmos.js": "cosmos.js",
@@ -46,6 +48,7 @@ const mime = {
   js: "text/javascript",
   css: "text/css",
   svg: "image/svg+xml",
+  woff2: "font/woff2",
 };
 const prompts = {
   verify:

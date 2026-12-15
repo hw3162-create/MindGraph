@@ -10,6 +10,7 @@ dlg.addEventListener("close", () => {
   if (!dlg.open) {
     abortChat();
     document.body.dataset.page = "";
+    updateRoute();
   }
 });
 async function model(payload, signal) {

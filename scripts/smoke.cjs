@@ -14,6 +14,14 @@ const origin = "http://127.0.0.1:" + Number(process.env.MINDGRAPH_PORT || 5187);
     assert.equal(res.status, 200, p);
     assert.ok((await res.text()).length > 30, p);
   }
+  for (const name of ["inter", "instrument-serif"]) {
+    const file = await fetch(origin + "/assets/" + name + ".woff2");
+    assert.equal(file.status, 200);
+    assert.equal(
+      Buffer.from(await file.arrayBuffer()).toString("ascii", 0, 4),
+      "wOF2",
+    );
+  }
   assert.equal((await fetch(origin + "/server.mjs")).status, 403);
   for (const texts of [[], ["q"], ["q", 5], Array(62).fill("q")]) {
     const r = await fetch(origin + "/vectors", {

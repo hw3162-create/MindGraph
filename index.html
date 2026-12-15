@@ -3,67 +3,46 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>MindGraph · 心理图谱</title>
+    <title>MindGraph · 个人日记</title>
     <link rel="icon" href="assets/logo.svg" />
     <link rel="stylesheet" href="theme.css" />
   </head>
   <body>
-    <nav>
+    <nav aria-label="MindGraph">
       <div class="brand row">
-        <img src="assets/logo.svg" width="33" alt="" /><strong
+        <img src="assets/logo.svg" width="36" alt="" /><strong
           >MindGraph</strong
         >
       </div>
-      <button class="primary" onclick="compose()" title="写日记 N">
-        <i data-icon="plus"></i><span>写日记</span>
+      <button id="todayNav" data-route="今天" onclick="overview()" title="今天">
+        <i data-icon="sun"></i><span>今天</span>
       </button>
-      <small>工作空间</small>
-      <button onclick="overview()" title="总览">
-        <i data-icon="home"></i><span>总览</span>
+      <button data-route="日记" onclick="historyView()" title="日记">
+        <i data-icon="book"></i><span>日记</span>
       </button>
       <button
+        data-route="心理图谱"
         id="network"
         onclick="view('network')"
-        class="active"
         title="心理图谱"
       >
         <i data-icon="graph"></i><span>心理图谱</span>
       </button>
-      <button onclick="historyView()" title="日记">
-        <i data-icon="book"></i><span>日记</span>
-      </button>
-      <button id="timeNav" onclick="view('time')" title="时间演化">
-        <i data-icon="clock"></i><span>时间演化</span>
-      </button>
-      <button onclick="cosmos()" title="3D 心理宇宙">
-        <i data-icon="orbit"></i><span>3D 心理宇宙</span>
-      </button>
-      <small>探索</small>
-      <button onclick="lifeStory()" title="人生时间线">
+      <button data-route="人生时间线" onclick="lifeStory()" title="人生时间线">
         <i data-icon="path"></i><span>人生时间线</span>
       </button>
-      <button onclick="yearBook()" title="年度报告">
-        <i data-icon="year"></i><span>年度报告</span>
+      <button data-route="回顾" onclick="mirror()" title="回顾">
+        <i data-icon="review"></i><span>回顾</span>
       </button>
-      <button onclick="patterns()" title="模式洞察">
-        <i data-icon="chart"></i><span>模式洞察</span>
-      </button>
-      <button onclick="ask()" title="AI 助手">
+      <hr />
+      <button data-route="AI 助手" onclick="ask()" title="AI 助手">
         <i data-icon="spark"></i><span>AI 助手</span>
       </button>
-      <button onclick="mirror()" title="心灵镜像">
-        <i data-icon="sun"></i><span>心灵镜像</span>
-      </button>
-      <button onclick="memories()" title="重点记忆">
-        <i data-icon="star"></i><span>重点记忆</span>
-      </button>
-      <div class="spacer"></div>
-      <button id="modelState" onclick="settings()" title="分析方式">
-        <b></b><span>离线模式</span>
-      </button>
-      <button onclick="settings()" title="设置">
+      <button data-route="设置" onclick="settings()" title="设置">
         <i data-icon="gear"></i><span>设置</span>
       </button>
+      <div class="spacer"></div>
+      <div id="modelState" role="status"><b></b><span>离线模式</span></div>
     </nav>
     <header class="bar">
       <div class="row">
@@ -88,10 +67,14 @@
         <button id="mode" onclick="settings()"></button
         ><button id="theme" onclick="theme()"></button
         ><button
+          id="tools"
           title="导出与筛选"
           onclick="toolsPanel()"
           data-icon="sliders"
         ></button>
+        <button id="writeNow" onclick="compose()" title="写日记 N">
+          <i data-icon="pen"></i><span>写日记</span>
+        </button>
       </div>
     </header>
     <main>
@@ -107,8 +90,11 @@
             <button onclick="view('focus')" data-view="focus">
               <i data-icon="target"></i>聚焦
             </button>
-            <button onclick="view('time')" data-view="time">
+            <button id="timeNav" onclick="view('time')" data-view="time">
               <i data-icon="clock"></i>时间
+            </button>
+            <button id="cosmosNav" onclick="cosmos()" title="3D 心理宇宙">
+              <i data-icon="orbit"></i>3D
             </button>
           </div>
           <label class="row search"

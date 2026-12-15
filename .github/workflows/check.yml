@@ -88,7 +88,7 @@ jobs:
       url: ${{ steps.publish.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
-      - run: mkdir public && cp demo/index.html demo/demo.css demo/demo.js public/
+      - run: mkdir -p public/assets && cp demo/index.html demo/demo.css demo/demo.js public/ && cp assets/*.woff2 assets/*-OFL.txt public/assets/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

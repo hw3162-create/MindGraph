@@ -123,7 +123,7 @@ function render() {
     "仅含虚构示例 · 连线表示同篇出现，不代表因果。演示不保存输入。",
     "Fictional entries only. Lines show co-occurrence, not causation. No entries are saved.",
   );
-  $("download").textContent = tr("下载本地版 ZIP ↓", "Download source ZIP ↓");
+  $("download").textContent = tr("下载源码 ZIP ↓", "Download source ZIP ↓");
   $("eyebrow").textContent = tr("日记原文", "JOURNAL ENTRIES");
   $("dayLabel").textContent = tr("时间演化", "Timeline");
   $("play").textContent = timer ? "Ⅱ" : "▶";
@@ -169,15 +169,15 @@ function render() {
           '" y2="' +
           v +
           '" stroke="' +
-          ([i, j].includes(chosen) ? "#8c80d7" : "#cbd1e5") +
+          ([i, j].includes(chosen) ? "#9b6856" : "#b3bcaf") +
           '" stroke-dasharray="5 6" stroke-width="' +
-          (1 + weight * 0.7) +
+          (0.7 + weight * 0.25) +
           '"/>';
     });
     const selected = i === chosen,
       r = 38 + counts[i] * 3,
-      ink = ["#7555c6", "#456db5", "#187e75", "#b05e7c"][c],
-      paper = ["#ebe5ff", "#deeaff", "#d9f2ec", "#fae5ee"][c];
+      ink = ["#506957", "#96604e", "#456c69", "#876949"][c],
+      paper = ["#e6eae0", "#f1e4dc", "#dae7e2", "#ede8da"][c];
     nodes +=
       '<g transform="translate(' +
       x +
@@ -192,14 +192,14 @@ function render() {
       '">' +
       (selected
         ? '<circle r="' +
-          (r + 17) +
+          (r + 6) +
           '" fill="' +
           ink +
           '" opacity=".08"/><circle r="' +
-          (r + 9) +
+          (r + 6) +
           '" fill="none" stroke="' +
           ink +
-          '" stroke-dasharray="2 4"/>'
+          '" stroke-width="1"/>'
         : "") +
       '<circle class="node" r="' +
       r +
@@ -208,7 +208,7 @@ function render() {
       '" stroke="' +
       ink +
       '"/><text y="6" fill="' +
-      (selected ? "white" : "#22243e") +
+      (selected ? "white" : "#252824") +
       '">' +
       label(i) +
       "</text></g>";

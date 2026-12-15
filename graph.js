@@ -39,7 +39,7 @@ function layout() {
       y: prev?.y ?? Math.sin(a) * r * 0.8,
       vx: 0,
       vy: 0,
-      r: Math.min(63, 26 + Math.sqrt(refs.length) * 5.3),
+      r: Math.min(54, 23 + Math.sqrt(refs.length) * 4.5),
     };
   });
   const lookup = new Map(points.map((p) => [p.label, p]));
@@ -65,23 +65,31 @@ function layout() {
         ghost.setAttribute("tabindex", "-1");
         svg.firstElementChild.append(ghost);
         ghost.animate([{ opacity: 0.6 }, { opacity: 0 }], {
-          duration: 270,
+          duration: 360,
+          easing: "ease-out",
         }).onfinish = () => ghost.remove();
       }
     for (const p of points) {
       if (p.fresh || !p.prevR)
-        p.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
+        p.el.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 450,
+          easing: "ease-out",
+        });
       else if (p.prevR !== p.r)
         p.el
           .querySelector(".orb,.chosen")
           .animate([{ r: p.prevR + "px" }, { r: p.r + "px" }], {
-            duration: 330,
+            duration: 450,
+            easing: "ease-out",
           });
     }
     svg
       .querySelectorAll("path")
       .forEach((path) =>
-        path.animate([{ opacity: 0.25 }, { opacity: 0.85 }], { duration: 320 }),
+        path.animate([{ opacity: 0.25 }, { opacity: 0.85 }], {
+          duration: 450,
+          easing: "ease-out",
+        }),
       );
   }
   settleGraph();
@@ -269,16 +277,16 @@ function draw() {
           .join("")
           .match(/.{1,6}/gu) || [];
       return `<g data-index="${i}" role="button" tabindex="-1" aria-pressed="${on}" aria-label="${esc(label)}，${types[type]}，${p.count} 篇" display="${p.show ? "inline" : "none"}" opacity="${p.visible ? 1 : 0.08}" style="--tone:${c}">
-   ${on ? `<circle r="${r + 12}" fill="${c}1f" stroke="${c}" stroke-dasharray="2 5"/><circle r="${r + 6}" fill="none" stroke="${c}"/>` : ""}
+   ${on ? `<circle r="${r + 6}" fill="none" stroke="${c}" opacity=".76"/>` : ""}
    ${marked.has(label) ? `<circle r="${r + 7}" fill="none" stroke="var(--accent)" stroke-width="4"/>` : ""}
-   <circle r="${r}" class="${on ? "chosen" : "orb"}" stroke="${c}" stroke-width="1.6"/>
+   <circle r="${r}" class="${on ? "chosen" : "orb"}" stroke="${c}" stroke-width="1.1"/>
    ${chunks.map((line, j) => `<text fill="${on ? "white" : "var(--ink)"}" text-anchor="middle" y="${6 + 17 * (j - (chunks.length - 1) / 2)}" font-size="${Math.min(on ? 22 : 17, (r * 1.78) / line.length)}" font-weight="600">${esc(line)}</text>`).join("")}${p.fixed ? `<circle cy="${-r}" r="6" fill="var(--accent)" stroke="white" stroke-width="2"/>` : ""}</g>`;
     })
     .join("");
   const lines = springs
     .map(
       ({ a, b, pair, count, ok }) =>
-        `<path display="${a.show && b.show ? "inline" : "none"}" fill="none" stroke="${pair.includes(sel) ? "var(--focus)" : "var(--link)"}" opacity="${a.visible && b.visible ? 0.88 : 0.08}" stroke-width="${Math.min(4, 0.7 + Math.sqrt(count) * 0.62)}" stroke-dasharray="${ok ? "none" : "5 5"}"/>`,
+        `<path display="${a.show && b.show ? "inline" : "none"}" fill="none" stroke="${pair.includes(sel) ? "var(--focus)" : "var(--link)"}" opacity="${a.visible && b.visible ? 0.88 : 0.08}" stroke-width="${Math.min(1.9, 0.48 + Math.sqrt(count) * 0.24)}" stroke-dasharray="${ok ? "none" : "3 4"}"/>`,
     )
     .join("");
   const focused = svg.contains(document.activeElement);
@@ -392,7 +400,7 @@ svg.onpointermove = (e) => {
     draw();
     svg.insertAdjacentHTML(
       "beforeend",
-      `<rect x="${Math.min(e.clientX, drag.x) - rect.left}" y="${Math.min(e.clientY, drag.y) - rect.top}" width="${Math.abs(x)}" height="${Math.abs(y)}" stroke="var(--accent)" fill="#7255e624"/>`,
+      `<rect x="${Math.min(e.clientX, drag.x) - rect.left}" y="${Math.min(e.clientY, drag.y) - rect.top}" width="${Math.abs(x)}" height="${Math.abs(y)}" stroke="var(--accent)" fill="#73857424"/>`,
     );
     return;
   }
@@ -661,3 +669,4 @@ function largeTick(width, height) {
 document.documentElement.dataset.theme = localStorage.mgTheme || "light";
 paintTheme();
 startSpace();
+if (data && !dlg.open) overview();

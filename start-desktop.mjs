@@ -25,7 +25,7 @@ if (!(await ready())) {
   if (!(await ready())) throw Error("Could not start MindGraph on port 5187.");
 } else {
   const loaded = await (await fetch(url, { redirect: "error" })).text();
-  if (!loaded.includes("journey.js") || !loaded.includes("cosmos.js")) {
+  if (!loaded.includes("todayNav") || !loaded.includes("cosmos.js")) {
     console.error(
       "An older MindGraph is running. Save your journal and stop that server before launching this copy.",
     );

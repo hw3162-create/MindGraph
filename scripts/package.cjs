@@ -25,6 +25,10 @@ fs.mkdirSync(path.join(dest, "runtime"));
 const files = [
   "index.html",
   "assets/logo.svg",
+  "assets/instrument-serif.woff2",
+  "assets/inter.woff2",
+  "assets/Instrument-OFL.txt",
+  "assets/Inter-OFL.txt",
   "theme.css",
   "studio.css",
   "server.mjs",
