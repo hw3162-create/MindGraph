@@ -10,7 +10,14 @@ MindGraph 从个人日记生成可以核对原文的关系图谱。先体验 90 
 
 ## 在本机运行
 
-**桌面测试包**　登录 GitHub，在最近一次成功的 main 工作流底部找到对应系统的 Artifacts。完整解压后在 Windows 打开 `MindGraph.exe`，macOS 打开 `MindGraph.app`，Linux 运行 `./Start.command`。保留整个文件夹。测试包自带 Node.js，通过默认浏览器使用。暂未签名，如果系统阻止启动，请改用源码方式。
+**Windows x64 独立版**　登录 GitHub，打开最近一次成功的 main 工作流，下载 Windows X64 构建产物并解压。双击 `MindGraph-1.0.0-rc.7-Setup.exe` 安装到当前用户目录。以后双击桌面的 **MindGraph** 进入「我的空间」。也可以保留完整的 MindGraph 文件夹，直接运行里面的 `MindGraph.exe`。两种方式共用本机数据。需要 Windows 10/11 x64、.NET Framework 4.8 和 Edge WebView2 运行时。测试包未签名。
+
+- 最小化到系统托盘，双击图标返回。点 × 会等待草稿保存后退出。无痕空间不会保存。
+- 「写日记 → 专注写作」可切换排版，Esc 返回编辑器。草稿和正式日记分开保存，点击「核对节点」并确认后才会进入日记列表。
+- **从旧版迁移**　用原浏览器打开原版，在「设置 → 我的空间」先导出备份，再在桌面版选择「设置 → 导入并预览」。核对篇数，确认后替换桌面当前空间。两边独立保存。详见[恢复步骤](docs/BACKUP_AND_RECOVERY.md)。
+- Windows 日记保存在 `%LOCALAPPDATA%\MindGraph\Data`。默认明文，建议先在「设置」启用加密和应用锁。请另存一份加密备份。
+
+**其他桌面测试包**　macOS 打开 `MindGraph.app`，Linux 运行 `./Start.command`。保留整个文件夹。这些版本通过默认浏览器使用。
 
 **源码 ZIP**　安装 Node.js 22 或更高版本。完整解压后，Windows 双击 `Start-MindGraph.cmd`，macOS 和 Linux 在项目目录执行 `sh Start.command`。无需运行 npm install。也可以从仓库启动。
 

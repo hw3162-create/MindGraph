@@ -1,3 +1,18 @@
+const nativeJournal = window.mindGraphDesktop
+  ? window.chrome.webview.hostObjects.sync.journal
+  : null;
+function getSpace(name) {
+  return nativeJournal
+    ? nativeJournal.Read(name) || null
+    : localStorage.getItem(name);
+}
+function putSpace(name, body, erase = false) {
+  if (!nativeJournal) return localStorage.setItem(name, body);
+  const result = nativeJournal.Write(name, body, erase);
+  if (result === "backup-failed")
+    alert("日记已保存，自动备份未更新。请检查磁盘空间并手动导出。");
+  else if (result !== "ok") throw Error("保存失败");
+}
 const $ = (s) => document.querySelector(s),
   dlg = $("dialog"),
   svg = $("#map");
@@ -171,6 +186,8 @@ function edit(i, action) {
 }
 function modal(title, html) {
   $("#editor")?.flushDraft?.();
+  dlg.classList.remove("writing");
+  dlg.oncancel = null;
   abortChat();
   stop();
   const routes = {

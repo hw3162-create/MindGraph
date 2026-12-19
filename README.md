@@ -11,7 +11,13 @@ Explore a fictional 90-day journal, select a node and trace its connections back
 
 ## Quick start
 
-**Desktop preview** — Open a successful main run under [Actions](https://github.com/hw3162-create/MindGraph/actions/workflows/check.yml) and download the matching desktop artifact while signed in. Extract all layers. Keep the folder intact and launch `MindGraph.exe` on Windows, `MindGraph.app` on macOS or `./Start.command` on Linux. The unsigned previews bundle Node.js and use your default browser. Use the source option if your OS blocks unsigned software.
+**Windows x64** — Download the Windows artifact from a successful main run under [Actions](https://github.com/hw3162-create/MindGraph/actions/workflows/check.yml) while signed in. Extract the archive. Run `MindGraph-1.0.0-rc.7-Setup.exe` to install for your account and create a desktop shortcut. You can also launch `MindGraph.exe` from the complete extracted folder. Both use the same per-user SQLite database. Requires Windows 10 or 11 x64, .NET Framework 4.8 and the Edge WebView2 runtime. Preview builds are unsigned.
+
+Minimize to the tray or close the window to flush the editor and exit. **Focus** hides extra controls while writing. Esc returns to the editor. Confirm the review to turn a draft into a journal entry.
+
+**Moving from the browser** — Open your previous browser profile and address, switch to your personal space and export a backup in Settings. In the desktop app, preview the file and verify the counts before confirming. Restoring replaces the target space. Browser and desktop data remain separate. See [recovery](docs/BACKUP_AND_RECOVERY.md).
+
+**macOS and Linux** — Keep the extracted folder intact. Launch `MindGraph.app` on macOS or `./Start.command` on Linux. These versions use your default browser.
 
 **Source ZIP** — Install Node.js 22 or newer and extract the entire archive. Double-click `Start-MindGraph.cmd` on Windows or run `sh Start.command` on macOS/Linux. You can also start from a clone. No npm install or model download is required.
 
@@ -60,7 +66,7 @@ Browser JavaScript, SVG and a WebGL layer with Canvas fallback handle storage, g
 
 ## Privacy and limits
 
-Data stays in browser storage by default. Personal-space encryption and encrypted backup are opt-in. The temporary space is memory-only. Explicit exports and model calls can leave that space. Read [data flows](PRIVACY.md) and [security notes](SECURITY.md). Keep backups private.
+Windows desktop writes to SQLite under `%LOCALAPPDATA%\MindGraph\Data`. Web mode uses browser storage. Personal-space encryption and encrypted backup are opt-in. The temporary space is memory-only. Explicit exports and model calls can leave that space. Read [data flows](PRIVACY.md) and [security notes](SECURITY.md). Keep backups private.
 
 Counts describe writing patterns. They do not measure mental health or prove causation. This is a reflection aid, not a diagnostic or emergency service.
 
@@ -75,6 +81,8 @@ Counts describe writing patterns. They do not measure mental health or prove cau
 Instrument Serif and Inter are served locally. See the [Instrument Serif license](assets/Instrument-OFL.txt) and [Inter license](assets/Inter-OFL.txt). Chinese text uses locally installed Source Han Serif and Sans, falling back to Noto CJK or the system fonts. The app makes no external font requests.
 
 ## Development
+
+Windows packaging uses x64 Node 24 or newer, the .NET Framework compiler and a checksum-pinned Microsoft WebView2 SDK downloaded from NuGet. For an offline build set `MINDGRAPH_WEBVIEW_SDK` to the matching local .nupkg file. Run `npm run desktop` in a clean checkout with the matching Node license file available. Run `dist\MindGraph\MindGraph.exe --self-test` on a Windows desktop to exercise reconnect, draft persistence, locking and reopening in a fresh temporary profile. A zero exit code indicates success.
 
 The [check workflow](.github/workflows/check.yml) runs a Compose smoke test and recovery scenarios in three browser engines. With the two Ollama models installed, `npm run models` checks a local compatible endpoint and six synthetic retrieval cases. It overrides remote provider settings for this child process.
 

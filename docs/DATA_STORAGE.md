@@ -8,6 +8,8 @@ Each row includes an ID, calendar date, optional local time, source text, raw an
 
 Editing or deleting a source invalidates dependent notes and saved conversations. Removing the last supporting source prunes unsupported graph state. The app cannot erase copies outside this profile. Concurrency detection compares the stored value before writing and does not provide multi-tab transactions.
 
-Storage remains localStorage to avoid moving existing journals. It is synchronous, quota-limited and rewritten as a complete snapshot. A larger corpus would benefit from indexed, transactional IndexedDB. SQLite would move the trust boundary into the server. No background migration runs.
+Web mode keeps existing localStorage data. It is synchronous, quota-limited and rewritten as a complete snapshot. No background migration runs.
+
+The Windows window starts in mgMine. A bundled Node process owns `Data/journal.sqlite3` and accepts reads and writes on private pipes. It stores one serialized workspace per row with full synchronous commits, including ciphertext for a locked journal. The process also stores display preferences. The editor flushes after 350 ms idle or on normal close. A failed save prompts before exit. A temporary space has no persisted journal. Desktop and web data are independent.
 
 Optional personal-space encryption uses browser Web Crypto, PBKDF2-HMAC-SHA-256 with 600,000 iterations and a random 16-byte salt, then AES-256-GCM with a fresh 12-byte IV for each write. Keys stay in page memory. Lock reloads the app after queued writes. Idle timeout is five minutes, subject to browser timer throttling. Close other tabs before changing encryption. Browser or disk history can retain older plaintext copies.

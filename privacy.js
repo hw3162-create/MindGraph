@@ -10,18 +10,26 @@ const jsonFile = (obj, name) =>
     new Blob([JSON.stringify(obj)], { type: "application/json" }),
     name + ".json",
   );
-function commitData() {
+function commitData(erase = false) {
   if (locked) return false;
   if (temporary) return true;
   const raw = JSON.stringify(data);
-  if (localStorage.getItem(storageKey) !== saved) {
+  let current;
+  try {
+    current = getSpace(storageKey);
+  } catch {
+    writeFailed = true;
+    alert("无法连接本地存储，请保留窗口并导出备份。");
+    return false;
+  }
+  if (current !== saved) {
     writeFailed = true;
     alert("另一个窗口修改了记录。请先导出当前内容，再刷新核对。");
     return false;
   }
   if (!session) {
     try {
-      localStorage.setItem(storageKey, raw);
+      putSpace(storageKey, raw, erase);
       saved = raw;
       writeFailed = false;
       return true;
@@ -37,9 +45,9 @@ function commitData() {
   pending = pending
     .then(async () => {
       const blob = await Vault.seal(raw, key);
-      if (localStorage.getItem(space) !== saved) throw Error("冲突");
+      if (getSpace(space) !== saved) throw Error("冲突");
       const text = JSON.stringify(blob);
-      localStorage.setItem(space, text);
+      putSpace(space, text, erase);
       saved = text;
       writeFailed = false;
     })
@@ -70,14 +78,14 @@ function storeReview(candidate, form) {
         const raw = JSON.stringify(candidate);
         const value = key ? JSON.stringify(await Vault.seal(raw, key)) : raw;
         if (!active()) return false;
-        if (localStorage.getItem(space) !== saved)
+        if (getSpace(space) !== saved)
           throw Error(
             tr(
               "另一窗口已修改记录。请导出备份再刷新。",
               "Another window changed this journal. Back up before reloading.",
             ),
           );
-        localStorage.setItem(space, value);
+        putSpace(space, value);
         saved = value;
         writeFailed = false;
       }
@@ -88,8 +96,8 @@ function storeReview(candidate, form) {
   pending = task.catch(() => {});
   return task;
 }
-function save() {
-  if (!commitData()) return false;
+function save(erase = false) {
+  if (!commitData(erase === true)) return false;
   build();
   return true;
 }
@@ -153,7 +161,9 @@ function activity() {
 for (const event of ["pointerdown", "keydown", "wheel", "input"])
   window.addEventListener(event, activity);
 function startSpace(
-  value = localStorage.mgMode || (localStorage.mgDemo ? "demo" : "series"),
+  value = nativeJournal
+    ? "mine"
+    : localStorage.mgMode || (localStorage.mgDemo ? "demo" : "series"),
 ) {
   if (locked) return;
   if (temporary && value === "temporary") {
@@ -185,7 +195,7 @@ function startSpace(
         : value === "temporary"
           ? null
           : "mgSeries";
-  const raw = target && localStorage.getItem(target);
+  const raw = target && getSpace(target);
   const finish = (incoming, key = null) => {
     const next = Engine.migrate(
       incoming || {
@@ -209,7 +219,7 @@ function startSpace(
     useVectors = false;
     provider = "ollama";
     inspectModel();
-    if (!temporary) localStorage.mgMode = value;
+    if (!temporary && !nativeJournal) localStorage.mgMode = value;
     $("#map").innerHTML = "";
     sel = "";
     points = [];
@@ -255,7 +265,7 @@ function startSpace(
 function settings() {
   modal(
     "空间与隐私",
-    `<p>当前 · ${temporary ? "临时空间，不保存，关闭或刷新即丢弃" : demo ? "虚构示例" : "我的日记"}${session ? " · 已加密，闲置 5 分钟自动锁定" : " · " + (temporary ? "仅在内存" : "浏览器明文存储")}</p>
+    `<p>当前 · ${temporary ? "临时空间，不保存，关闭或刷新即丢弃" : demo ? "虚构示例" : "我的日记"}${session ? " · 已加密，闲置 5 分钟自动锁定" : " · " + (temporary ? "仅在内存" : nativeJournal ? "本机 SQLite 明文存储" : "浏览器明文存储")}</p>
  <div class="row">${["series", "demo", "mine", "temporary"].map((s, i) => `<button onclick="startSpace('${s}')">${["90 天示例", "经典示例", "我的空间", "无痕空间"][i]}</button>`).join("")}</div>
  <h3>模型权限 · 仅本次会话</h3>
  <p class="muted">默认离线。开启后可发送新日记、问题、节点名、命中摘录及统计。关闭记忆会停用日记检索。无痕模式也可手动调用模型。</p>
@@ -265,6 +275,7 @@ function settings() {
  <label><input type="checkbox" ${data.noMemory ? "checked" : ""} onchange="data.noMemory=this.checked;save()"> 关闭长期记忆与统计摘要调用</label>
  <label><input type="checkbox" ${document.body.classList.contains("mask") ? "checked" : ""} onchange="document.body.classList.toggle('mask',this.checked)"> 遮罩图谱和正文（仅视觉）</label>
  <h3>备份与恢复</h3>
+ ${nativeJournal ? '<p class="muted">桌面版与浏览器分开存储。迁移旧日记，请在原浏览器导出，再在这里导入。恢复会替换当前空间。</p><button onclick="nativeJournal.ShowBackups()">打开自动备份文件夹</button><p class="muted">我的空间保留最新副本和最多 7 个日期的旧版本。启用加密或清空时会移除旧副本。</p>' : ""}
  <button onclick="exportSpace()">导出 JSON</button> <button onclick="passwordPanel('export')">加密备份</button> <button onclick="restorePanel()">导入并预览</button>
  ${storageKey === "mgMine" ? (session ? '<button onclick="lock()">立即锁定</button>' : "<button onclick=\"passwordPanel('store')\">启用加密和应用锁</button>") : ""}
  <p class="muted">备份包含日记、草稿、记忆与已保存的对话。请在私人设备妥善保管。</p>
@@ -355,13 +366,10 @@ function passwordPanel(action) {
         throw Error();
       if (action === "export") jsonFile(blob, "mindgraph-encrypted");
       else {
-        if (
-          storageKey !== "mgMine" ||
-          saved !== localStorage.getItem(storageKey)
-        )
+        if (storageKey !== "mgMine" || saved !== getSpace(storageKey))
           throw Error();
         const out = JSON.stringify(blob);
-        localStorage.setItem(storageKey, out);
+        putSpace(storageKey, out);
         saved = out;
         session = key;
         writeFailed = false;
@@ -398,19 +406,19 @@ function restorePanel() {
       ticket === version && box.isConnected && dlg.open && !locked;
     try {
       const file = f.elements[0].files[0];
-      if (file.size > 16000000) throw Error();
+      if (file.size > (nativeJournal ? 128000000 : 16000000)) throw Error();
       let obj = JSON.parse(await file.text());
       const wasEncrypted = !!obj.encrypted;
-      if (obj.encrypted)
-        obj = JSON.parse(
-          await Vault.open(
-            obj,
-            await Vault.derive(f.elements[1].value, obj.salt),
-          ),
-        );
+      let targetKey = session;
+      if (obj.encrypted) {
+        const inputKey = await Vault.derive(f.elements[1].value, obj.salt);
+        obj = JSON.parse(await Vault.open(obj, inputKey));
+        if (nativeJournal && storageKey === "mgMine" && !session)
+          targetKey = inputKey;
+      }
       if (!active()) return;
       const next = Engine.migrate(obj);
-      box.innerHTML = `<p>${next.rows.length} 篇日记 · ${next.drafts.length} 份草稿 · ${next.chats.length} 个对话 · ${next.memories.length} 条记忆</p><p>替换${temporary ? "临时空间" : demo ? "示例空间" : "我的空间"}。${session ? "保持加密。" : temporary ? "刷新后丢弃。" : "恢复后为明文。"}将先下载当前空间的回滚文件。</p><button>备份并替换</button>`;
+      box.innerHTML = `<p>${next.rows.length} 篇日记 · ${next.drafts.length} 份草稿 · ${next.chats.length} 个对话 · ${next.memories.length} 条记忆</p><p>替换${temporary ? "临时空间" : demo ? "示例空间" : "我的空间"}。${targetKey ? (session ? "保持加密。" : "将使用备份口令启用加密，清理旧自动备份。") : temporary ? "刷新后丢弃。" : "恢复后为明文。"}将先下载当前空间的回滚文件。</p><button>备份并替换</button>`;
       box.querySelector("button").onclick = async () => {
         if (!active()) return;
         if (writeFailed || writing) {
@@ -419,7 +427,7 @@ function restorePanel() {
         }
         if (
           !confirm(
-            wasEncrypted && !session && !temporary
+            wasEncrypted && !targetKey && !temporary
               ? "恢复后将以明文存储，确认继续？"
               : "确认只替换当前空间？",
           )
@@ -431,16 +439,17 @@ function restorePanel() {
         try {
           const before = JSON.stringify(data);
           const backup = session ? await Vault.seal(before, session) : data;
-          const replacement = session
-            ? JSON.stringify(await Vault.seal(JSON.stringify(next), session))
+          const replacement = targetKey
+            ? JSON.stringify(await Vault.seal(JSON.stringify(next), targetKey))
             : JSON.stringify(next);
           if (!active()) return;
-          if (!temporary && saved !== localStorage.getItem(storageKey))
-            throw Error();
+          if (!temporary && saved !== getSpace(storageKey)) throw Error();
           jsonFile(backup, "mindgraph-rollback");
           if (!temporary) {
-            localStorage.setItem(storageKey, replacement);
+            putSpace(storageKey, replacement);
             saved = replacement;
+            session = targetKey;
+            activity();
           }
           data = next;
           points = [];
@@ -464,15 +473,30 @@ function restorePanel() {
 }
 function eraseSpace() {
   if (
-    prompt("清空当前空间的日记、记忆和已保存对话。请输入「清空」确认") !==
-    "清空"
+    prompt(
+      "清空当前空间的日记、记忆和已保存对话。" +
+        (nativeJournal && storageKey === "mgMine" ? "同时删除自动备份。" : "") +
+        "请输入「清空」确认",
+    ) !== "清空"
   )
     return;
   data = Engine.migrate({ rows: [], edits: {} });
   initPeriod();
   comparison = null;
-  if (save()) {
+  if (save(true)) {
     dlg.close();
     $("#body").replaceChildren();
   }
 }
+if (nativeJournal)
+  window.finishJournal = async () => {
+    let ok = false;
+    try {
+      document.body.inert = true;
+      $("#editor")?.flushDraft?.();
+      await pending;
+      ok = !writeFailed && !writing;
+    } finally {
+      window.chrome.webview.postMessage(ok ? "saved" : "failed");
+    }
+  };

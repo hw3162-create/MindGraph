@@ -32,6 +32,7 @@ const files = [
   "theme.css",
   "studio.css",
   "server.mjs",
+  ...(win ? ["desktop-host.mjs", "store.mjs"] : []),
   "start-desktop.mjs",
   "LICENSE",
   "README.md",
@@ -61,16 +62,22 @@ fs.writeFileSync(
     "\n",
 );
 if (win) {
+  if (process.arch !== "x64") throw Error("Windows builds require x64 Node");
   execFileSync(
-    path.join(
-      process.env.SystemRoot,
-      "Microsoft.NET/Framework64/v4.0.30319/csc.exe",
-    ),
+    "powershell.exe",
     [
-      "/nologo",
-      "/out:" + path.join(dest, "MindGraph.exe"),
-      path.resolve("desktop", "Launcher.cs"),
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      path.resolve("scripts/webview.ps1"),
+      "-Dest",
+      dest,
+      "-Version",
+      require("../package.json").version,
     ],
+    { stdio: "inherit" },
   );
 } else {
   fs.chmodSync(path.join(dest, "runtime/node"), 0o755);

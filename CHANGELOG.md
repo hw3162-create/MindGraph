@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.7
+
+- Phase 20 adds single-instance startup, tray restore, an assigned loopback port and service recovery on Windows.
+- Phase 21 stores Windows workspaces in SQLite with rotating personal backups and waits for pending draft writes on normal exit.
+- Phase 22 bundles a WebView2 window and a per-user installer with a desktop shortcut. Existing browser records are left in place.
+- Phase 23 adds a distraction-free editor with three type settings and Escape to return.
+
 ## 1.0.0-rc.6
 
 - Redesigned Today as a writing and reading space. Grouped existing tools under five primary destinations and simplified the journal editor.

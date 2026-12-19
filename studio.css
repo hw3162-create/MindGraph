@@ -1663,3 +1663,89 @@ aside .box small,
     flex-basis: 100%;
   }
 }
+#paperBar {
+  display: none;
+}
+dialog.writing[open]:has(#editor) {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: clamp(18px, 4vh, 52px) max(18px, (100vw - 740px)/2);
+  background: var(--base);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+dialog.writing > .bar,
+dialog.writing #body > .row,
+dialog.writing #editor > :is(input, .row, .editorOptions),
+dialog.writing #discard {
+  display: none;
+}
+dialog.writing #paperBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  border-bottom: 1px solid var(--stroke);
+  padding-bottom: 8px;
+}
+#paperBar select {
+  width: auto;
+  background: transparent;
+  border: 0;
+  color: inherit;
+}
+dialog.writing #editor textarea {
+  background: none;
+  border: none;
+  box-shadow: none;
+  resize: none;
+  padding: 0 4px;
+  outline: 0;
+  font: 20px/2 var(--serif);
+  letter-spacing: 0.02em;
+  height: calc(100dvh - 335px);
+  min-height: 200px;
+  color: var(--ink);
+  caret-color: var(--sage);
+}
+dialog.writing #editor textarea:focus-visible {
+  box-shadow: inset 0 -1px var(--sage);
+}
+dialog.writing[data-paper="large"] #editor textarea {
+  font-size: 24px;
+}
+dialog.writing[data-paper="plain"] #editor textarea {
+  font: 18px/1.8 var(--sans);
+}
+dialog.writing #editor .bar {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+dialog.writing #counter {
+  margin-right: auto;
+}
+dialog.writing #editor .editorBottom {
+  justify-content: flex-end;
+  background: transparent;
+  border: 0;
+  position: static;
+  padding: 0;
+}
+dialog.writing #editor > label {
+  float: left;
+  font-size: 13px;
+  max-width: 65%;
+}
+@media (max-width: 540px) {
+  dialog.writing #editor > label {
+    max-width: none;
+    float: none;
+  }
+  dialog.writing #counter {
+    width: 100%;
+  }
+}

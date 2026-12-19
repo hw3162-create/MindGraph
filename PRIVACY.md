@@ -4,7 +4,7 @@ MindGraph starts with AI off. No analytics, advertising, remote fonts or telemet
 
 | Action | Data sent | Destination |
 | --- | --- | --- |
-| Offline notes, calendar, graph, search | No model request | Browser storage or the temporary page |
+| Offline notes, calendar, graph, search | No model request | Windows SQLite, browser storage or the temporary page |
 | Enable model analysis | Availability request | Local Node server and Ollama for local mode or local vectors |
 | Review a new entry with analysis on | Entry text including optional check-in text | Selected model via the Node server |
 | Ask with recall on | Question, up to 180 node names for matching, up to four excerpts, path evidence, relevant notes and up to two prior turns since opening this chat or changing its search range | Selected model via the Node server |
@@ -21,9 +21,15 @@ Drafts, labels, stars, reviewed relations, notes and explicitly saved conversati
 
 The app offers reflection, not diagnosis or emergency response. Its brief crisis prompt uses keyword matching and can miss situations. Seek real-world assistance when necessary.
 
-### Desktop preview
+### Windows desktop
 
-The interactive Pages site contains only 12 fictional entries. There is no journal upload or model endpoint in the demo. The hosting provider serves public assets. Personal entries belong in the local app. The language setting is kept in browser storage.
+The WebView2 window starts a loopback server on an assigned port. Storage requests travel over private child process pipes. No HTTP endpoint serves the database. The installer stores program files under `%LOCALAPPDATA%\Programs\MindGraph`. Data, the WebView2 profile and automatic backups live separately under `%LOCALAPPDATA%\MindGraph` and survive removal of the program folder.
+
+Personal entries and drafts are plaintext by default, including the latest JSON copy and up to seven daily snapshots under `Data\Backups`. Enabling personal-space encryption removes the managed plaintext copies and writes encrypted backups thereafter. Erasing the personal space removes managed backups. Individual deletions can remain in older snapshots. File removal cannot guarantee forensic erasure. Manual downloads, old browser data and external copies remain your responsibility. Closing normally waits for pending journal writes. Forced termination and power loss may lose edits. A local backup cannot protect against losing the entire device.
+
+### Browser and demo
+
+The interactive Pages site contains only 12 fictional entries. There is no journal upload or model endpoint in the demo. The hosting provider serves public assets. Personal entries belong in the local app. The web version keeps its language setting in browser storage.
 
 The file picker previews entries in page memory. Confirming a selection creates a separate draft with retrieval and model analysis off. Existing drafts keep their own settings. Duplicate checks compare dates and whitespace-normalized text locally.
 

@@ -10,7 +10,7 @@ let points = [],
 const night = () => document.documentElement.dataset.theme === "dark";
 function theme() {
   document.documentElement.dataset.theme = night() ? "light" : "dark";
-  localStorage.mgTheme = document.documentElement.dataset.theme;
+  putSpace("mgTheme", document.documentElement.dataset.theme);
   paintTheme();
   if (points.length) position();
 }
@@ -83,14 +83,12 @@ function layout() {
             easing: "ease-out",
           });
     }
-    svg
-      .querySelectorAll("path")
-      .forEach((path) =>
-        path.animate([{ opacity: 0.25 }, { opacity: 0.85 }], {
-          duration: 450,
-          easing: "ease-out",
-        }),
-      );
+    svg.querySelectorAll("path").forEach((path) =>
+      path.animate([{ opacity: 0.25 }, { opacity: 0.85 }], {
+        duration: 450,
+        easing: "ease-out",
+      }),
+    );
   }
   settleGraph();
 }
@@ -666,7 +664,8 @@ function largeTick(width, height) {
       );
     }
 }
-document.documentElement.dataset.theme = localStorage.mgTheme || "light";
+document.documentElement.dataset.theme = getSpace("mgTheme") || "light";
 paintTheme();
 startSpace();
 if (data && !dlg.open) overview();
+window.journalReady = true;

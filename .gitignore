@@ -89,3 +89,8 @@
 !assets/Inter-OFL.txt
 !assets/today.jpg
 !assets/quiet-map.jpg
+!store.mjs
+!store.test.mjs
+!desktop-host.mjs
+!desktop/Setup.cs
+!scripts/webview.ps1

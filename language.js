@@ -1,5 +1,5 @@
 // Translate application controls only. User text, evidence and model responses stay verbatim.
-let english = localStorage.mgLang === "en";
+let english = getSpace("mgLang") === "en";
 const tr = (zh, en) => (english ? en : zh);
 const uiText = {
   "3D 心理宇宙": "3D universe",
@@ -150,7 +150,7 @@ function applyLanguage() {
 }
 function changeLanguage() {
   english = !english;
-  localStorage.mgLang = english ? "en" : "zh";
+  putSpace("mgLang", english ? "en" : "zh");
   applyLanguage();
   if (data) {
     if (dlg.open && dlg.dataset.surface === "今天") overview();

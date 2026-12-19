@@ -163,6 +163,26 @@ async function check(engine) {
       buffer: Buffer.from("---\ndate: 2026-01-18\n---\n散步"),
     };
     await snap("writing");
+    await p.click("#focusWrite");
+    await p.selectOption("#paperStyle", "large");
+    assert.equal(
+      await p
+        .locator("#editor textarea")
+        .evaluate((el) => getComputedStyle(el).fontSize),
+      "24px",
+    );
+    assert.ok(
+      await p
+        .locator("#editor textarea")
+        .evaluate((el) => el.clientWidth >= Math.min(600, innerWidth - 90)),
+    );
+    await snap("focus");
+    await p.keyboard.press("Escape");
+    assert.equal(
+      await p.locator("#focusWrite").getAttribute("aria-pressed"),
+      "false",
+    );
+    assert.equal(await p.inputValue("#editor textarea"), "虚构的原稿");
     await p.click("#fileOptions summary");
     await p.setInputFiles("#editor input[type=file]", sample);
     await p.click("#cancelImport");

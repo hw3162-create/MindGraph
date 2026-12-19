@@ -149,12 +149,13 @@ function compose(entry, draftId) {
   const initial = draft || base;
   modal(
     entry ? "编辑日记" : "写日记",
-    `<div class="row">
+    `<div id="paperBar"><small>${esc(initial.date || today())}</small><select id="paperStyle" aria-label="${tr("写作排版", "Writing style")}"><option value="book">${tr("宋体 · 标准", "Serif")}</option><option value="large">${tr("宋体 · 大字", "Large serif")}</option><option value="plain">${tr("黑体 · 紧凑", "Sans")}</option></select></div>
+ <div class="row">
  ${entry ? "" : `<select aria-label="切换草稿" id="drafts"><option disabled ${draft ? "" : "selected"}>新草稿</option>${list.map((x, i) => `<option value="${i}" ${x.id === id ? "selected" : ""}>${esc(x.name || x.body.trim().slice(0, 20) || "未命名")} · ${esc(x.date || "")}</option>`).join("")}</select><button id="addDraft">＋ 新草稿</button>`}
  </div>
  <form id="editor"><input name="draftName" maxlength="60" placeholder="草稿名称（选填）" aria-label="草稿名称" value="${esc(draft?.name || "")}"><div class="row"><input name="date" aria-label="日期" type="date" required value="${esc(initial.date || today())}"><input name="time" aria-label="时间" type="time" value="${esc(initial.time || new Date().toTimeString().slice(0, 5))}"><small>${demo ? "仅修改虚构示例" : temporary ? "临时空间" : "个人空间"}</small></div>
  <textarea name="text" rows="6" aria-label="${tr("日记正文", "Journal entry")}" placeholder="${tr("写下此刻的想法…", "What’s on your mind?")}">${esc(initial.body ?? initial.text ?? "")}</textarea>
- <div class="bar"><small id="counter"></small><button type="button" id="previewMd">预览</button></div><div class="prose" id="markdown" hidden></div>
+ <div class="bar"><small id="counter"></small><button type="button" id="focusWrite" aria-pressed="false">${tr("专注写作", "Focus")}</button><button type="button" id="previewMd">预览</button></div><div class="prose" id="markdown" hidden></div>
 <div class="editorOptions"><details><summary>${tr("标签与每日记录", "Tags and check-in")}</summary> <input name="labels" placeholder="自定义标签，用逗号分开" value="${esc((initial.labels || []).join(", "))}">
  <div class="checkins">${checks.map((t, i) => `<label>${t}<input name="c${i}" maxlength="150" value="${esc(initial.check?.[i] || "")}"></label>`).join("")}</div>
 </details> ${entry ? "" : `<details id="fileOptions"><summary>${tr("从文件导入", "Import files")}</summary><label>导入 TXT、Obsidian / Notion Markdown 或 ChatGPT conversations.json<input type="file" accept=".txt,.md,.markdown,.json" multiple><small>总计最多 3 MB，每篇 6000 字。只提取当前对话分支的用户文字，日期按 UTC。导入后默认禁止模型分析和检索。</small></label></details>`}
@@ -164,6 +165,32 @@ function compose(entry, draftId) {
   );
   const f = $("#editor"),
     field = (k) => f.elements.namedItem(k);
+  const focus = $("#focusWrite"),
+    paper = $("#paperStyle");
+  paper.value = getSpace("mgPaper") || "book";
+  dlg.dataset.paper = paper.value;
+  paper.onchange = () => {
+    dlg.dataset.paper = paper.value;
+    putSpace("mgPaper", paper.value);
+    field("text").focus();
+  };
+  function focusWriting(active) {
+    dlg.classList.toggle("writing", active);
+    $("#paperBar small").textContent = field("date").value;
+    focus.setAttribute("aria-pressed", String(active));
+    focus.textContent = active
+      ? tr("退出专注", "Exit focus")
+      : tr("专注写作", "Focus");
+    field("text").focus({ preventScroll: true });
+    dlg.scrollTop = 0;
+  }
+  focus.onclick = () => focusWriting(!dlg.classList.contains("writing"));
+  dlg.oncancel = (e) => {
+    if (dlg.classList.contains("writing")) {
+      e.preventDefault();
+      focusWriting(false);
+    }
+  };
   field("text").focus({ preventScroll: true });
   function read() {
     return {
